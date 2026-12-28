@@ -2287,3 +2287,45 @@ test('oracle: no flank means no candidates, not candidates inside the target', (
     assert.ok(p.reverse.start >= 900, `reverse primer starts at ${p.reverse.start}, inside the target`);
   }
 });
+
+/* ================================================================== */
+/*  Oracle 19: a design needs no coordinates.                         */
+/*                                                                    */
+/*  Asked by a user: how is a new researcher supposed to know the     */
+/*  target starts at X and ends at Y? They are not. primer3 and       */
+/*  Primer-BLAST treat the target as optional and scan the whole      */
+/*  template by default. Requiring coordinates made the tool demand   */
+/*  the answer it exists to provide, and its default state - target   */
+/*  spanning the entire sequence - was one that can never succeed.    */
+/* ================================================================== */
+
+test('oracle: primers can be designed with no target at all', () => {
+  const t = syntheticTemplate(2336);
+  const r = designPrimers(t, { minProduct: 100, maxProduct: 1000 });
+
+  assert.ok(r.pairs.length > 0, 'a bare template with only a product range must yield pairs');
+  assert.equal(r.geometry.wholeTemplate, true);
+
+  for (const p of r.pairs) {
+    assert.ok(p.productSize >= 100 && p.productSize <= 1000,
+      `product ${p.productSize} is outside the requested range`);
+    assert.ok(p.reverse.start > p.forward.end, 'primers must not overlap');
+    assert.ok(Math.abs(p.forward.tm - p.reverse.tm) <= 2,
+      `pair Tm differs by ${Math.abs(p.forward.tm - p.reverse.tm).toFixed(1)} degrees`);
+    // The amplicon must actually be the template between the primers.
+    assert.equal(p.amplicon, t.slice(p.forward.start - 1, p.reverse.end));
+    assert.ok(p.amplicon.startsWith(p.forward.seq),
+      'the amplicon must begin with the forward primer');
+  }
+
+  // Pairs must be ranked, best first.
+  const penalties = r.pairs.map((p) => p.penalty);
+  assert.deepEqual(penalties, [...penalties].sort((a, b) => a - b),
+    'pairs must be returned in rank order');
+
+  // Candidates must be spread, not clustered in one stretch of the template:
+  // that is what makes a target-free search find partners at valid distances.
+  const starts = r.pairs.map((p) => p.forward.start);
+  assert.ok(Math.max(...starts) - Math.min(...starts) > 200,
+    'forward primers are clustered; the search is not covering the template');
+});

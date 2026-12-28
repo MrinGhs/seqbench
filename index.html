@@ -244,10 +244,10 @@
     <section class="panel" id="panel-primer" role="tabpanel">
       <div class="card">
         <h2>PCR primer design</h2>
-        <p class="sub">Candidates are enumerated in the flanking windows, filtered on the rules below, and paired on matched T<sub>m</sub>.</p>
+        <p class="sub">By default the whole sequence is searched and the best-scoring pairs are returned, so no coordinates are needed. Give a target only if the product must span a particular region; the product has to contain the whole target, so keep the maximum product size larger than it.</p>
         <div class="grid3">
-          <label class="field"><span class="lab">Target start (nt)</span><input type="number" id="pTargetStart" value="1" min="1"></label>
-          <label class="field"><span class="lab">Target end (nt)</span><input type="number" id="pTargetEnd" value="0" min="0"></label>
+          <label class="field"><span class="lab">Target start (nt) <span class="hint">optional</span></span><input type="number" id="pTargetStart" value="" min="1" placeholder="whole sequence"></label>
+          <label class="field"><span class="lab">Target end (nt) <span class="hint">optional</span></span><input type="number" id="pTargetEnd" value="" min="0" placeholder="whole sequence"></label>
           <label class="field"><span class="lab">Product size (nt)</span><input type="text" id="pProduct" value="100-1000"></label>
           <label class="field"><span class="lab">Primer length (nt)</span><input type="text" id="pLen" value="18-25"></label>
           <label class="field"><span class="lab">T<sub>m</sub> range (°C)</span><input type="text" id="pTm" value="57-63"></label>

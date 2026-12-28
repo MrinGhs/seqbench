@@ -27,7 +27,8 @@ const DEFAULTS = Object.freeze({
   dntp: 0.2,
   maxSelfComp: 8,
   maxEndComp: 3,
-  maxCandidates: 200
+  maxCandidates: 200,
+  spreadBins: 1
 });
 
 /** Longest run of a single base. */
@@ -230,7 +231,28 @@ function screenCandidates(make, starts, o, strand, tally) {
     }
   }
   kept.sort((a, b) => a.fp - b.fp);
-  return kept.slice(0, o.maxCandidates).map(({ made }) => {
+
+  // Taking the globally best candidates is right when they come from a narrow
+  // flanking window, but wrong when scanning a whole template: the best few
+  // hundred oligos can all sit in one GC-friendly stretch, leaving no partner
+  // at a valid product distance. Keeping the best few per bin spreads them
+  // along the sequence, which is what makes a target-free search work.
+  let shortlist;
+  if (o.spreadBins > 1 && kept.length > o.maxCandidates) {
+    const span = Math.max(1, o.templateLength ?? 1);
+    const perBin = Math.max(1, Math.ceil(o.maxCandidates / o.spreadBins));
+    const bins = new Map();
+    for (const c of kept) {
+      const bin = Math.floor(((c.made.start - 1) / span) * o.spreadBins);
+      const list = bins.get(bin) ?? [];
+      if (list.length < perBin) { list.push(c); bins.set(bin, list); }
+    }
+    shortlist = [...bins.values()].flat().sort((a, b) => a.fp - b.fp).slice(0, o.maxCandidates);
+  } else {
+    shortlist = kept.slice(0, o.maxCandidates);
+  }
+
+  return shortlist.map(({ made }) => {
     const ev = evaluatePrimer(made.oligo, o);
     return { ...ev, start: made.start, end: made.end, strand, penalty: penalty(ev, o) };
   }).sort((a, b) => a.penalty - b.penalty);
@@ -254,9 +276,20 @@ export function designPrimers(template, opts = {}) {
   const o = { ...DEFAULTS, minProduct: 100, maxProduct: 1000, maxPairs: 20, ...opts };
   const seq = backTranscribe(clean(template));
   const n = seq.length;
-  const targetStart = Math.max(1, o.targetStart ?? 1);
-  const targetEnd = Math.min(n, o.targetEnd ?? n);
-  const targetLen = Math.max(0, targetEnd - targetStart + 1);
+
+  // No target is the default, as in primer3: a researcher designing primers for
+  // a transcript usually wants the best pairs anywhere on it, and cannot be
+  // expected to know coordinates in advance. A target is an extra constraint,
+  // not a prerequisite.
+  const hasTarget = Number.isFinite(o.targetStart) && Number.isFinite(o.targetEnd) &&
+    o.targetEnd > o.targetStart;
+  const targetStart = hasTarget ? Math.max(1, o.targetStart) : 1;
+  const targetEnd = hasTarget ? Math.min(n, o.targetEnd) : n;
+  const targetLen = hasTarget ? Math.max(0, targetEnd - targetStart + 1) : 0;
+
+  if (!hasTarget) {
+    return designAcrossTemplate(seq, n, o);
+  }
 
   // A forward primer must lie entirely 5' of the target; a reverse primer
   // entirely 3' of it. The search windows are bounded by the largest product
@@ -427,3 +460,78 @@ export function explainNoPairs(result) {
 }
 
 export { DEFAULTS as PRIMER_DEFAULTS };
+
+/**
+ * Design primers anywhere on the template, with no target region.
+ *
+ * This is the default mode and the one a new user needs: it asks only for a
+ * product size range, scans the whole sequence, and returns the best-scoring
+ * pairs. Requiring coordinates first put the burden of knowing where to look
+ * on the person who came to the tool to find out.
+ */
+function designAcrossTemplate(seq, n, o) {
+  const tally = { forward: newTally(), reverse: newTally(), pairing: newTally() };
+  const spread = { ...o, spreadBins: 40, templateLength: n };
+
+  const starts = [];
+  for (let s = 0; s + o.minLen <= n; s++) starts.push(s);
+  const forwardCandidates = screenCandidates((start, len) => {
+    const end = start + len;
+    if (end > n) return null;
+    return { oligo: seq.slice(start, end), start: start + 1, end };
+  }, starts, spread, '+', tally.forward);
+
+  const ends = [];
+  for (let e = o.minLen; e <= n; e++) ends.push(e);
+  const reverseCandidates = screenCandidates((end, len) => {
+    const start = end - len;
+    if (start < 0) return null;
+    return { oligo: reverseComplement(seq.slice(start, end)), start: start + 1, end };
+  }, ends, spread, '-', tally.reverse);
+
+  const pairs = [];
+  for (const f of forwardCandidates) {
+    for (const r of reverseCandidates) {
+      if (r.start <= f.end) continue;              // primers must not overlap
+      tally.pairing.examined++;
+      const product = r.end - f.start + 1;
+      if (product < o.minProduct || product > o.maxProduct) {
+        tally.pairing.rejected.product = (tally.pairing.rejected.product ?? 0) + 1; continue;
+      }
+      const tmDiff = Math.abs(f.tm - r.tm);
+      if (tmDiff > o.maxTmDiff) {
+        tally.pairing.rejected.tmDiff = (tally.pairing.rejected.tmDiff ?? 0) + 1; continue;
+      }
+      const endCross = endComplementarity(f.seq, r.seq);
+      if (endCross > o.maxEndComp) {
+        tally.pairing.rejected.endDimer = (tally.pairing.rejected.endDimer ?? 0) + 1; continue;
+      }
+      pairs.push({
+        forward: f,
+        reverse: r,
+        productSize: product,
+        tmDiff,
+        crossComp: complementarity(f.seq, r.seq),
+        endCrossComp: endCross,
+        ampliconGc: gcContent(seq.slice(f.start - 1, r.end)),
+        amplicon: seq.slice(f.start - 1, r.end),
+        penalty: f.penalty + r.penalty + tmDiff * 2
+      });
+    }
+  }
+  pairs.sort((a, b) => a.penalty - b.penalty);
+
+  return {
+    pairs: pairs.slice(0, o.maxPairs),
+    forwardCandidates: forwardCandidates.slice(0, 50),
+    reverseCandidates: reverseCandidates.slice(0, 50),
+    diagnostics: tally,
+    geometry: {
+      templateLength: n, targetStart: null, targetEnd: null, targetLength: 0,
+      beforeTarget: n, afterTarget: n,
+      minProduct: o.minProduct, maxProduct: o.maxProduct,
+      minLen: o.minLen, maxLen: o.maxLen, wholeTemplate: true
+    },
+    settings: o
+  };
+}

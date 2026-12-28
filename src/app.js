@@ -514,7 +514,6 @@ function runDigest() {
 function renderPrimerDefaults() {
   const seq = dnaSeq();
   if (!seq) return;
-  if (!Number($('#pTargetEnd').value)) $('#pTargetEnd').value = seq.length;
   $('#pTargetStart').max = seq.length;
   $('#pTargetEnd').max = seq.length;
 }
@@ -528,14 +527,20 @@ function runPrimerDesign() {
   const [minTm, maxTm] = parseRange($('#pTm').value, [57, 63]);
   const [minGc, maxGc] = parseRange($('#pGc').value, [40, 60]);
   const [minProduct, maxProduct] = parseRange($('#pProduct').value, [100, 1000]);
-  const targetStart = Math.max(1, Math.min(seq.length, Number($('#pTargetStart').value) || 1));
-  const requestedEnd = Number($('#pTargetEnd').value) || seq.length;
-  const targetEnd = Math.max(targetStart, Math.min(seq.length, requestedEnd));
+  // Both fields blank means "search the whole sequence", which is the default
+  // and the only sensible starting point for someone who does not yet know
+  // which region they want.
+  const rawStart = $('#pTargetStart').value.trim();
+  const rawEnd = $('#pTargetEnd').value.trim();
+  const hasTarget = rawStart !== '' && rawEnd !== '' && Number(rawEnd) > Number(rawStart);
+  const targetStart = hasTarget ? Math.max(1, Math.min(seq.length, Number(rawStart))) : null;
+  const requestedEnd = hasTarget ? Number(rawEnd) : null;
+  const targetEnd = hasTarget ? Math.max(targetStart, Math.min(seq.length, requestedEnd)) : null;
 
   // Silently acting on an impossible setting is how a search returns nothing
   // for a reason the user cannot see. Say what was adjusted, and why.
   const notes = [];
-  if (requestedEnd > seq.length) {
+  if (hasTarget && requestedEnd > seq.length) {
     notes.push(`target end ${int(requestedEnd)} is beyond the sequence ` +
       `(${int(seq.length)} nt); using ${int(seq.length)}`);
   }
@@ -556,8 +561,7 @@ function runPrimerDesign() {
 
   const t0 = performance.now();
   const res = designPrimers(seq, {
-    targetStart,
-    targetEnd,
+    ...(hasTarget ? { targetStart, targetEnd } : {}),
     minLen, maxLen, minTm, maxTm, optTm: (minTm + maxTm) / 2,
     minGc, maxGc,
     minProduct, maxProduct,
@@ -572,10 +576,10 @@ function runPrimerDesign() {
 
   setHTML('#primerStatus',
     res.pairs.length
-      ? message('note', `${res.pairs.length} pair${res.pairs.length === 1 ? '' : 's'} from ${res.forwardCandidates.length}×${res.reverseCandidates.length} candidates in ${num(ms, 0)} ms. Target ${int(targetStart)}–${int(targetEnd)}; pairs are ranked by a combined penalty (T<sub>m</sub> deviation, GC, dimers, hairpins, clamp).`)
+      ? message('note', `${res.pairs.length} pair${res.pairs.length === 1 ? '' : 's'} from ${res.forwardCandidates.length}×${res.reverseCandidates.length} candidates in ${num(ms, 0)} ms. ${hasTarget ? `Target ${int(targetStart)}–${int(targetEnd)}` : 'Whole sequence searched'}; pairs are ranked by a combined penalty (T<sub>m</sub> deviation, GC, dimers, hairpins, clamp).`)
       : message('warn',
           `No pair satisfied every constraint. ${explainNoPairs(res) ?? ''} ` +
-          `Target ${int(targetStart)}–${int(targetEnd)}; product ${int(minProduct)}–${int(maxProduct)} nt; ` +
+          `${hasTarget ? `Target ${int(targetStart)}–${int(targetEnd)}` : 'Whole sequence'}; product ${int(minProduct)}–${int(maxProduct)} nt; ` +
           `T<sub>m</sub> ${num(minTm, 1)}–${num(maxTm, 1)} °C; length ${int(minLen)}–${int(maxLen)} nt.` +
           (notes.length ? ` Note: ${notes.join('; ')}.` : '')));
 
