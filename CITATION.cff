@@ -24,7 +24,8 @@ keywords:
   - sequence alignment
   - codon usage
   - client-side
-# TODO before publication: replace with the real author list. An ORCID is
-# optional; omit the line rather than inventing a value.
+# TODO before publication: add affiliation, and an ORCID if there is one.
+# Omit a field rather than inventing a value.
 authors:
-  - name: "TO BE COMPLETED"
+  - given-names: Mrinmoy
+    family-names: Ghosh
