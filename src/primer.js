@@ -267,9 +267,15 @@ export function designPrimers(template, opts = {}) {
   const revWindowStart = targetEnd;                  // first index (inclusive) a reverse primer may start at
   const revWindowEnd = Math.min(n, revWindowStart + slack + o.maxLen);
 
+  // A forward primer needs at least minLen bases of template before the target.
+  // Where there are none, there is no forward primer: the previous code pushed
+  // a start of 0 regardless, which manufactured candidates lying inside the
+  // target and reported them as having failed on melting temperature, hiding
+  // the real problem.
   const fwdStarts = [];
-  for (let s = fwdWindowStart; s <= Math.max(fwdWindowStart, fwdWindowEnd - o.minLen); s++) fwdStarts.push(s);
-  if (fwdWindowEnd <= 0) { fwdStarts.length = 0; fwdStarts.push(0); }
+  if (fwdWindowEnd >= o.minLen) {
+    for (let st = fwdWindowStart; st <= fwdWindowEnd - o.minLen; st++) fwdStarts.push(st);
+  }
 
   const fwdTally = newTally();
   const forwardCandidates = screenCandidates((start, len) => {
@@ -279,8 +285,11 @@ export function designPrimers(template, opts = {}) {
     return { oligo: seq.slice(start, end), start: start + 1, end };
   }, fwdStarts, o, '+', fwdTally);
 
+  // Likewise a reverse primer needs minLen bases of template after the target.
   const revEnds = [];
-  for (let e = Math.min(n, revWindowStart + o.minLen); e <= revWindowEnd; e++) revEnds.push(e);
+  if (n - revWindowStart >= o.minLen) {
+    for (let e = revWindowStart + o.minLen; e <= revWindowEnd; e++) revEnds.push(e);
+  }
 
   const revTally = newTally();
   const reverseCandidates = screenCandidates((end, len) => {
@@ -329,6 +338,14 @@ export function designPrimers(template, opts = {}) {
     forwardCandidates: forwardCandidates.slice(0, 50),
     reverseCandidates: reverseCandidates.slice(0, 50),
     diagnostics: { forward: fwdTally, reverse: revTally, pairing: pairTally },
+    geometry: {
+      templateLength: n,
+      targetStart, targetEnd, targetLength: targetLen,
+      beforeTarget: targetStart - 1,
+      afterTarget: n - targetEnd,
+      minProduct: o.minProduct, maxProduct: o.maxProduct,
+      minLen: o.minLen, maxLen: o.maxLen
+    },
     settings: o
   };
 }
@@ -353,6 +370,21 @@ export const CONSTRAINT_LABELS = {
 export function explainNoPairs(result) {
   const d = result.diagnostics;
   if (!d) return null;
+  const g = result.geometry;
+
+  // Some configurations cannot succeed whatever the candidates look like.
+  // Saying which constraint rejected the most oligos is misleading here: the
+  // answer is that no oligo could have worked.
+  if (g && g.targetLength > g.maxProduct) {
+    return `The target is ${g.targetLength.toLocaleString()} nt but the largest ` +
+      `product allowed is ${g.maxProduct.toLocaleString()} nt. The product has to ` +
+      `contain the whole target, so no pair can exist: raise the maximum product ` +
+      `above ${g.targetLength.toLocaleString()} nt, or choose a shorter target.`;
+  }
+  if (g && g.beforeTarget < g.minLen && g.afterTarget < g.minLen) {
+    return 'The target spans the whole template, leaving no room for primers on ' +
+      'either side. Move the target inwards from both ends.';
+  }
   const worst = (t) => Object.entries(t.rejected).sort((a, b) => b[1] - a[1])[0];
 
   if (d.forward.examined === 0 && d.reverse.examined === 0) {

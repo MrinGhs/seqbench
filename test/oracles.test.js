@@ -2234,3 +2234,56 @@ test('oracle: a failed design names the constraint that actually rejected candid
     }
   }
 });
+
+/* ================================================================== */
+/*  Oracle 18: an impossible geometry is reported as such.            */
+/*                                                                    */
+/*  Reported from real use, second round. With every filter at its    */
+/*  default, a 2,336 nt template and a target of 1-1800 returned "100%*/
+/*  of 8 forward candidates failed on melting temperature". Both      */
+/*  halves were misleading: the melting temperature was irrelevant,   */
+/*  and the 8 candidates were manufactured by a fallback that placed  */
+/*  primers inside the target when no flank existed. The real cause   */
+/*  was arithmetic - a 1,800 nt target cannot sit inside a product    */
+/*  capped at 1,000 nt - and no filter setting could have fixed it.   */
+/* ================================================================== */
+
+const syntheticTemplate = (length) => {
+  let s = '', x = 7;
+  while (s.length < length) { x = (Math.imul(x, 1103515245) + 12345) >>> 0; s += 'ACGT'[x >>> 30]; }
+  return s;
+};
+
+test('oracle: a target larger than the maximum product is reported as impossible', () => {
+  const t = syntheticTemplate(2336);
+  const r = designPrimers(t, { targetStart: 1, targetEnd: 1800, minProduct: 100, maxProduct: 1000 });
+
+  assert.equal(r.pairs.length, 0);
+  const why = explainNoPairs(r);
+  assert.match(why, /product has to\s+contain the whole target|contain the whole target/,
+    `the explanation must name the geometry, got: ${why}`);
+  assert.doesNotMatch(why, /melting temperature/,
+    `melting temperature is not the cause and must not be blamed: ${why}`);
+});
+
+test('oracle: no flank means no candidates, not candidates inside the target', () => {
+  const t = syntheticTemplate(2336);
+
+  // Target starts at base 1: there is no template before it at all.
+  const r = designPrimers(t, { targetStart: 1, targetEnd: 1800, minProduct: 100, maxProduct: 2000 });
+  assert.equal(r.diagnostics.forward.examined, 0,
+    'a primer cannot be placed where there is no template, so none should be examined');
+  assert.match(explainNoPairs(r), /no forward primer could be placed/);
+
+  // Target reaching the final base: no template after it.
+  const r2 = designPrimers(t, { targetStart: 600, targetEnd: t.length });
+  assert.equal(r2.diagnostics.reverse.examined, 0);
+
+  // Every candidate that IS examined must lie outside the target.
+  const ok = designPrimers(t, { targetStart: 600, targetEnd: 900 });
+  assert.ok(ok.pairs.length > 0, 'the control design should succeed');
+  for (const p of ok.pairs) {
+    assert.ok(p.forward.end <= 600, `forward primer ends at ${p.forward.end}, inside the target`);
+    assert.ok(p.reverse.start >= 900, `reverse primer starts at ${p.reverse.start}, inside the target`);
+  }
+});
