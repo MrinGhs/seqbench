@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -615,4 +616,27 @@ test('effective number of codons falls with increasing bias', () => {
   }
   assert.ok(biased < unbiased, `Nc should rise with evenness: ${biased} vs ${unbiased}`);
   assert.ok(biased >= 19 && unbiased <= 61.0001);
+});
+
+/* ------------------------------------------------------------------ */
+/*  The README states how many tests there are. That number drifts     */
+/*  every time a test is added, and a reader who runs the suite sees   */
+/*  the discrepancy immediately. The manuscript has a checker for      */
+/*  this; the repository had nothing, and the figure was stale within  */
+/*  a day of being written.                                            */
+/* ------------------------------------------------------------------ */
+
+test('the README states the actual number of tests', () => {
+  const dir = new URL('.', import.meta.url);
+  const actual = ['core.test.js', 'oracles.test.js']
+    .map((f) => readFileSync(new URL(f, dir), 'utf8'))
+    .reduce((n, text) => n + (text.match(/^test\(/gm) ?? []).length, 0);
+
+  const readme = readFileSync(new URL('../README.md', dir), 'utf8');
+  const stated = readme.match(/(\d+)\s+tests\b/);
+  assert.ok(stated, 'the README should state how many tests there are');
+  assert.equal(
+    Number(stated[1]), actual,
+    `the README says ${stated[1]} tests but there are ${actual}; update README.md`
+  );
 });

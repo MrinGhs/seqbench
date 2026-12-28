@@ -11,7 +11,7 @@ request after the page loads — sequence data never leave the machine.
 | Sequence | FASTA parsing, IUPAC handling, reverse complement, transcription, GC content and skew, molecular weight, extinction coefficient |
 | Translation | Six-frame translation, NCBI genetic code tables 1, 2, 4, 5 and 11, ORF detection with alternative initiators |
 | Restriction | 75-enzyme panel, site mapping on both strands, virtual digestion of linear and circular molecules, gel simulation |
-| Primers | PCR primer design with nearest-neighbour melting temperatures, hairpin and dimer screening, product constraints |
+| Primers | PCR primer design over the whole sequence or a chosen target, with nearest-neighbour melting temperatures, hairpin and dimer screening, and a per-constraint explanation when no pair is found |
 | Alignment | Needleman–Wunsch, Smith–Waterman and semi-global alignment with affine gaps, EDNAFULL and BLOSUM62 |
 | Motifs | IUPAC, PROSITE and regular-expression search, CpG island detection |
 | Codon usage | Codon counts, RSCU, CAI, effective number of codons |
@@ -43,7 +43,7 @@ npm run standalone
 npm test
 ```
 
-136 tests. They check published worked examples, algorithmic invariants, and
+142 tests. They check published worked examples, algorithmic invariants, and
 agreement with independent sources of truth — the NCBI genetic code tables and
 the REBASE enzyme data as distributed with Biopython, and the published
 nearest-neighbour thermodynamic parameters — rather than chasing line coverage.
