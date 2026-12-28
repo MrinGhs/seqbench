@@ -114,15 +114,29 @@ export function evaluatePrimerFast(oligo, opts = {}) {
 }
 
 /** True if an oligo satisfies the cheap hard constraints. */
+/**
+ * Every constraint an oligo fails, not merely the first.
+ *
+ * Counting only the first failure makes the report depend on the order the
+ * checks happen to be written in: with melting temperature tested before GC,
+ * an impossible GC window is invisible whenever Tm also fails, and the user is
+ * sent to adjust the wrong setting. Counting each constraint independently is
+ * what primer3 reports, and it shows every binding constraint at once. The
+ * counts therefore overlap and need not sum to the number examined.
+ */
+function allFailures(ev, o) {
+  const failed = [];
+  if (ev.length < o.minLen || ev.length > o.maxLen) failed.push('length');
+  if (ev.tm < o.minTm || ev.tm > o.maxTm) failed.push('tm');
+  if (ev.gc < o.minGc || ev.gc > o.maxGc) failed.push('gc');
+  if (ev.homopolymer > o.maxPolyX) failed.push('polyX');
+  if (o.gcClamp && !ev.gcClamp) failed.push('gcClamp');
+  if (ev.gc3 > o.max3Gc) failed.push('gc3');
+  return failed;
+}
+
 function passesFast(ev, o) {
-  return (
-    ev.length >= o.minLen && ev.length <= o.maxLen &&
-    ev.tm >= o.minTm && ev.tm <= o.maxTm &&
-    ev.gc >= o.minGc && ev.gc <= o.maxGc &&
-    ev.homopolymer <= o.maxPolyX &&
-    (!o.gcClamp || ev.gcClamp) &&
-    ev.gc3 <= o.max3Gc
-  );
+  return allFailures(ev, o).length === 0;
 }
 
 /**
@@ -199,14 +213,19 @@ function penalty(ev, o) {
  * @param {Object} o
  * @param {"+"|"-"} strand
  */
-function screenCandidates(make, starts, o, strand) {
+function screenCandidates(make, starts, o, strand, tally) {
   const kept = [];
   for (const start of starts) {
     for (let len = o.minLen; len <= o.maxLen; len++) {
       const made = make(start, len);
       if (!made) continue;
+      tally.examined++;
       const fast = evaluatePrimerFast(made.oligo, o);
-      if (!passesFast(fast, o)) continue;
+      const failed = allFailures(fast, o);
+      if (failed.length) {
+        for (const f of failed) tally.rejected[f] = (tally.rejected[f] ?? 0) + 1;
+        continue;
+      }
       kept.push({ made, fast, fp: fastPenalty(fast, o) });
     }
   }
@@ -216,6 +235,8 @@ function screenCandidates(make, starts, o, strand) {
     return { ...ev, start: made.start, end: made.end, strand, penalty: penalty(ev, o) };
   }).sort((a, b) => a.penalty - b.penalty);
 }
+
+const newTally = () => ({ examined: 0, rejected: {} });
 
 /**
  * Design primer pairs flanking a target region.
@@ -250,32 +271,42 @@ export function designPrimers(template, opts = {}) {
   for (let s = fwdWindowStart; s <= Math.max(fwdWindowStart, fwdWindowEnd - o.minLen); s++) fwdStarts.push(s);
   if (fwdWindowEnd <= 0) { fwdStarts.length = 0; fwdStarts.push(0); }
 
+  const fwdTally = newTally();
   const forwardCandidates = screenCandidates((start, len) => {
     const end = start + len;
     if (end > n) return null;
     if (fwdWindowEnd > 0 && end > fwdWindowEnd) return null;
     return { oligo: seq.slice(start, end), start: start + 1, end };
-  }, fwdStarts, o, '+');
+  }, fwdStarts, o, '+', fwdTally);
 
   const revEnds = [];
   for (let e = Math.min(n, revWindowStart + o.minLen); e <= revWindowEnd; e++) revEnds.push(e);
 
+  const revTally = newTally();
   const reverseCandidates = screenCandidates((end, len) => {
     const start = end - len;
     if (start < 0) return null;
     if (start + 1 <= targetEnd - 1 && revWindowStart > 0) return null; // must not overlap the target
     return { oligo: reverseComplement(seq.slice(start, end)), start: start + 1, end };
-  }, revEnds, o, '-');
+  }, revEnds, o, '-', revTally);
 
+  const pairTally = newTally();
   const pairs = [];
   for (const f of forwardCandidates) {
     for (const r of reverseCandidates) {
+      pairTally.examined++;
       const product = r.end - f.start + 1;
-      if (product < o.minProduct || product > o.maxProduct) continue;
+      if (product < o.minProduct || product > o.maxProduct) {
+        pairTally.rejected.product = (pairTally.rejected.product ?? 0) + 1; continue;
+      }
       const tmDiff = Math.abs(f.tm - r.tm);
-      if (tmDiff > o.maxTmDiff) continue;
+      if (tmDiff > o.maxTmDiff) {
+        pairTally.rejected.tmDiff = (pairTally.rejected.tmDiff ?? 0) + 1; continue;
+      }
       const endCross = endComplementarity(f.seq, r.seq);
-      if (endCross > o.maxEndComp) continue;
+      if (endCross > o.maxEndComp) {
+        pairTally.rejected.endDimer = (pairTally.rejected.endDimer ?? 0) + 1; continue;
+      }
       const cross = complementarity(f.seq, r.seq);
       const amplicon = seq.slice(f.start - 1, r.end);
       pairs.push({
@@ -297,8 +328,70 @@ export function designPrimers(template, opts = {}) {
     pairs: pairs.slice(0, o.maxPairs),
     forwardCandidates: forwardCandidates.slice(0, 50),
     reverseCandidates: reverseCandidates.slice(0, 50),
+    diagnostics: { forward: fwdTally, reverse: revTally, pairing: pairTally },
     settings: o
   };
+}
+
+/** Human-readable labels for the constraints a candidate can fail. */
+export const CONSTRAINT_LABELS = {
+  length: 'primer length',
+  tm: 'melting temperature',
+  gc: 'GC content',
+  polyX: 'homopolymer run',
+  gcClamp: '3\u2032 GC clamp',
+  gc3: '3\u2032-end GC content',
+  product: 'product size',
+  tmDiff: '\u0394T\u2098 between primers',
+  endDimer: '3\u2032 dimer between primers'
+};
+
+/**
+ * Explain why a design returned nothing, naming the constraint that rejected
+ * the most candidates rather than guessing.
+ */
+export function explainNoPairs(result) {
+  const d = result.diagnostics;
+  if (!d) return null;
+  const worst = (t) => Object.entries(t.rejected).sort((a, b) => b[1] - a[1])[0];
+
+  if (d.forward.examined === 0 && d.reverse.examined === 0) {
+    return 'No candidate oligonucleotides could be placed. The target region leaves ' +
+      'no room for primers on either side: move the target inwards, or raise the ' +
+      'maximum product size.';
+  }
+  const parts = [];
+  for (const [side, t] of [['forward', d.forward], ['reverse', d.reverse]]) {
+    if (t.examined === 0) {
+      // Saying a side is empty is not useful on its own: the cause is always
+      // that the target leaves no template on that flank, and the remedy
+      // depends on which flank it is.
+      parts.push(
+        `no ${side} primer could be placed, because the target leaves no room ` +
+        (side === 'forward'
+          ? 'before it (move the target start further into the sequence)'
+          : 'after it (move the target end back from the end of the sequence)')
+      );
+      continue;
+    }
+    const w = worst(t);
+    if (w) {
+      parts.push(
+        `${Math.round((w[1] / t.examined) * 100)}% of ${t.examined.toLocaleString()} ` +
+        `${side} candidates failed on ${CONSTRAINT_LABELS[w[0]] ?? w[0]}`
+      );
+    }
+  }
+  if (d.pairing.examined > 0) {
+    const w = worst(d.pairing);
+    if (w) {
+      parts.push(
+        `of ${d.pairing.examined.toLocaleString()} pairings, most failed on ` +
+        (CONSTRAINT_LABELS[w[0]] ?? w[0])
+      );
+    }
+  }
+  return parts.length ? `${parts.join('; ')}.` : null;
 }
 
 export { DEFAULTS as PRIMER_DEFAULTS };

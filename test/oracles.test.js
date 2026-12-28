@@ -16,7 +16,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { tmNearestNeighbour } from '../src/thermo.js';
-import { designPrimers, complementarity, endComplementarity } from '../src/primer.js';
+import { designPrimers, explainNoPairs, complementarity, endComplementarity } from '../src/primer.js';
 import { prositeToRegexSource, findMotifs, cpgIslands, PRESET_MOTIFS } from '../src/motif.js';
 import { align } from '../src/align.js';
 import { BLOSUM62, EDNAFULL, MATRICES } from '../src/matrices.js';
@@ -27,6 +27,8 @@ import { codonUsage, cai, relativeAdaptiveness, ncDetails, ECOLI_HIGH_EXPRESSION
 import { reverseComplement, backTranscribe, molecularWeight, extinctionCoefficient } from '../src/sequence.js';
 import { readFileSync } from 'node:fs';
 import { parseFasta, toFasta } from '../src/fasta.js';
+import { parseRange } from '../src/ui.js';
+import { EXAMPLES } from '../src/examples.js';
 import { IUPAC_DNA, COMPLEMENT, BASES_TO_IUPAC, iupacToRegexSource, matchesBase, degeneracy } from '../src/iupac.js';
 
 /* ================================================================== */
@@ -2172,4 +2174,63 @@ test('oracle: shipped codon fixture matches the published EMBOSS chips values', 
     Math.max(...values) - Math.min(...values) > 35,
     `the fixture spans only ${(Math.max(...values) - Math.min(...values)).toFixed(1)} N_c units`
   );
+});
+
+/* ================================================================== */
+/*  Oracle 17: a design that finds nothing must say why.              */
+/*                                                                    */
+/*  Reported from real use: a search returned "no pairs" with advice  */
+/*  naming constraints that were not the cause, while the actual      */
+/*  causes - a primer length of 200 nt and a melting-temperature      */
+/*  window of 0-0 degrees produced by an empty field - went unnamed.  */
+/*  A failure report that misdirects is worse than none, because the  */
+/*  user relaxes the wrong setting.                                   */
+/* ================================================================== */
+
+test('oracle: an empty range field falls back, it does not mean zero', () => {
+  // Number('') is 0 and 0 is finite, so a naive guard lets a cleared field
+  // become a window of [0, 0] that nothing can satisfy.
+  for (const blank of ['', '   ', null, undefined]) {
+    assert.deepEqual(parseRange(blank, [57, 63]), [57, 63],
+      `a blank field must fall back, got ${JSON.stringify(parseRange(blank, [57, 63]))}`);
+  }
+  assert.deepEqual(parseRange('0', [57, 63]), [0, 0], 'an explicit zero is still zero');
+  assert.deepEqual(parseRange('18-25', [57, 63]), [18, 25]);
+});
+
+test('oracle: a failed design names the constraint that actually rejected candidates', () => {
+  const template = parseFasta(EXAMPLES.find((e) => e.id === 'primer-demo').fasta)[0].seq;
+
+  // A template that works, so the fixture itself is not the reason.
+  const ok = designPrimers(template, { targetStart: 400, targetEnd: 800 });
+  assert.ok(ok.pairs.length > 0, 'the control design should succeed');
+
+  // Impossible melting temperature, everything else left alone.
+  const badTm = designPrimers(template, { targetStart: 400, targetEnd: 800, minTm: 85, maxTm: 90 });
+  assert.equal(badTm.pairs.length, 0);
+  const why = explainNoPairs(badTm);
+  assert.match(why, /melting temperature/,
+    `the explanation must name the melting temperature, got: ${why}`);
+
+  // Impossible GC window must blame GC, not melting temperature.
+  const badGc = designPrimers(template, { targetStart: 400, targetEnd: 800, minGc: 95, maxGc: 100 });
+  assert.equal(badGc.pairs.length, 0);
+  assert.match(explainNoPairs(badGc), /GC content/,
+    `the explanation must name GC content, got: ${explainNoPairs(badGc)}`);
+
+  // A target reaching the end of the template leaves no reverse flank, and the
+  // message must say what to do rather than only that the side is empty.
+  const noFlank = designPrimers(template, { targetStart: 500, targetEnd: template.length });
+  assert.equal(noFlank.pairs.length, 0);
+  assert.match(explainNoPairs(noFlank), /no reverse primer could be placed.*move the target end/,
+    `the explanation must name the remedy, got: ${explainNoPairs(noFlank)}`);
+
+  // Counts are per constraint and overlap, so they need not sum to the number
+  // examined - but no single constraint can reject more than were examined.
+  for (const t of [badTm.diagnostics.forward, badTm.diagnostics.reverse]) {
+    for (const [name, count] of Object.entries(t.rejected)) {
+      assert.ok(count <= t.examined,
+        `${name} rejected ${count} of only ${t.examined} examined`);
+    }
+  }
 });

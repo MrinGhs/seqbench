@@ -17,7 +17,7 @@ import {
 } from './translate.js';
 import { findOrfs, frameMap } from './orf.js';
 import { ENZYMES, mapEnzymes, digest } from './restriction.js';
-import { designPrimers, evaluatePrimer } from './primer.js';
+import { designPrimers, evaluatePrimer, explainNoPairs } from './primer.js';
 import { align, formatAlignment, identityMatrixForSet } from './align.js';
 import { MATRICES } from './matrices.js';
 import { findMotifs, PRESET_MOTIFS, cpgIslands } from './motif.js';
@@ -529,7 +529,28 @@ function runPrimerDesign() {
   const [minGc, maxGc] = parseRange($('#pGc').value, [40, 60]);
   const [minProduct, maxProduct] = parseRange($('#pProduct').value, [100, 1000]);
   const targetStart = Math.max(1, Math.min(seq.length, Number($('#pTargetStart').value) || 1));
-  const targetEnd = Math.max(targetStart, Math.min(seq.length, Number($('#pTargetEnd').value) || seq.length));
+  const requestedEnd = Number($('#pTargetEnd').value) || seq.length;
+  const targetEnd = Math.max(targetStart, Math.min(seq.length, requestedEnd));
+
+  // Silently acting on an impossible setting is how a search returns nothing
+  // for a reason the user cannot see. Say what was adjusted, and why.
+  const notes = [];
+  if (requestedEnd > seq.length) {
+    notes.push(`target end ${int(requestedEnd)} is beyond the sequence ` +
+      `(${int(seq.length)} nt); using ${int(seq.length)}`);
+  }
+  if (minLen < 15 || maxLen > 40) {
+    notes.push(`primer length ${int(minLen)}–${int(maxLen)} nt is outside the usual ` +
+      '15–40 nt; the nearest-neighbour model and these filters assume ordinary oligos');
+  }
+  if (maxTm <= minTm && minTm === maxTm) {
+    notes.push(`the T<sub>m</sub> window is a single value (${num(minTm, 1)} °C); ` +
+      'almost nothing will match it');
+  }
+  if (maxTm < 20) {
+    notes.push(`the T<sub>m</sub> window tops out at ${num(maxTm, 1)} °C, far below ` +
+      'any usable primer; clear the field to restore 57–63 °C');
+  }
 
   setHTML('#primerStatus', message('note', 'Searching…'));
 
@@ -552,7 +573,16 @@ function runPrimerDesign() {
   setHTML('#primerStatus',
     res.pairs.length
       ? message('note', `${res.pairs.length} pair${res.pairs.length === 1 ? '' : 's'} from ${res.forwardCandidates.length}×${res.reverseCandidates.length} candidates in ${num(ms, 0)} ms. Target ${int(targetStart)}–${int(targetEnd)}; pairs are ranked by a combined penalty (T<sub>m</sub> deviation, GC, dimers, hairpins, clamp).`)
-      : message('warn', `No pair satisfied every constraint. Widen the product range (currently ${int(minProduct)}–${int(maxProduct)} nt), relax the T<sub>m</sub> window, or allow a larger ΔT<sub>m</sub>. Forward candidates: ${res.forwardCandidates.length}; reverse: ${res.reverseCandidates.length}.`));
+      : message('warn',
+          `No pair satisfied every constraint. ${explainNoPairs(res) ?? ''} ` +
+          `Target ${int(targetStart)}–${int(targetEnd)}; product ${int(minProduct)}–${int(maxProduct)} nt; ` +
+          `T<sub>m</sub> ${num(minTm, 1)}–${num(maxTm, 1)} °C; length ${int(minLen)}–${int(maxLen)} nt.` +
+          (notes.length ? ` Note: ${notes.join('; ')}.` : '')));
+
+  if (notes.length && res.pairs.length) {
+    setHTML('#primerStatus',
+      $('#primerStatus').innerHTML + message('warn', `Note: ${notes.join('; ')}.`));
+  }
 
   const rows = res.pairs.map((p, i) => ({
     rank: i + 1,

@@ -27,9 +27,16 @@ export function int(v) {
 
 /** Parse "18-25" into [18, 25]; tolerant of spaces and a single value. */
 export function parseRange(text, fallback = [0, 0]) {
-  const m = String(text).match(/(-?[\d.]+)\s*[-–to]+\s*(-?[\d.]+)/i);
+  // An empty or blank field means "unset", not zero. Number('') is 0 and 0 is
+  // finite, so without this guard clearing a range field silently produced
+  // [0, 0] - a window nothing can satisfy - while a field containing nonsense
+  // correctly fell back to the default. Blank must behave like nonsense, not
+  // like a deliberate zero.
+  const raw = String(text ?? '').trim();
+  if (raw === '') return fallback;
+  const m = raw.match(/(-?[\d.]+)\s*[-–to]+\s*(-?[\d.]+)/i);
   if (m) return [Number(m[1]), Number(m[2])];
-  const single = Number(String(text).trim());
+  const single = Number(raw);
   return Number.isFinite(single) ? [single, single] : fallback;
 }
 
