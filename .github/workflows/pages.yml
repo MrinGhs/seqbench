@@ -1,0 +1,53 @@
+name: Deploy to GitHub Pages
+
+# DISARMED UNTIL PUBLICATION.
+#
+# This workflow publishes the application to GitHub Pages, which makes it
+# PUBLICLY readable even while the repository itself is private. It must not
+# run before the manuscript is submitted and the repository is made public.
+#
+# It is therefore restricted to manual dispatch. To re-arm automatic
+# deployment on publication, restore the push trigger:
+#
+# on:
+#   push:
+#     branches: [main]
+#   workflow_dispatch:
+#
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      # The repository is already a deployable static site: no build step.
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SeqBench — molecular biology sequence workbench</title>
+<meta name="description" content="SeqBench: a dependency-free, fully client-side workbench for DNA, RNA and protein sequence analysis — composition, ORFs, translation, restriction mapping, primer design, pairwise alignment, motif search and codon usage.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="app-head">
+    <div class="brand">
+      <h1>SeqBench</h1>
+      <span class="ver" id="versionLabel">v1.0.0</span>
+      <span class="tagline">molecular biology sequence workbench — all analysis runs in your browser</span>
+    </div>
+    <div class="head-spacer"></div>
+    <button id="themeToggle" class="ghost small" title="Switch between light and dark">◐ Theme</button>
+    <button id="btnReport" class="small">Export report</button>
+  </header>
+
+  <aside class="sidebar">
+    <fieldset>
+      <legend>Sequence input</legend>
+      <label class="field">
+        <span class="lab">FASTA, multi-FASTA, or raw sequence</span>
+        <textarea id="seqInput" rows="9" spellcheck="false" placeholder="&gt;my_sequence&#10;ATGGTGCATCTGACTCCTGAGGAGAAGTCT..."></textarea>
+      </label>
+      <div class="btn-row">
+        <button id="btnAnalyse" class="primary">Analyse</button>
+        <button id="btnLoadFile" class="small">Load file…</button>
+        <button id="btnClear" class="small ghost">Clear</button>
+        <input type="file" id="fileInput" accept=".fa,.fasta,.fas,.fna,.ffn,.faa,.txt,.seq" hidden>
+      </div>
+      <label class="field">
+        <span class="lab">Example datasets</span>
+        <select id="exampleSelect">
+          <option value="">— choose an example —</option>
+        </select>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Active record</legend>
+      <label class="field">
+        <span class="lab">Sequence</span>
+        <select id="recordSelect"></select>
+      </label>
+      <div class="grid2">
+        <label class="field">
+          <span class="lab">Type</span>
+          <select id="typeSelect">
+            <option value="auto">Auto-detect</option>
+            <option value="dna">DNA</option>
+            <option value="rna">RNA</option>
+            <option value="protein">Protein</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="lab">Topology</span>
+          <select id="topologySelect">
+            <option value="linear">Linear</option>
+            <option value="circular">Circular</option>
+          </select>
+        </label>
+      </div>
+      <label class="field">
+        <span class="lab">Genetic code</span>
+        <select id="codeSelect"></select>
+      </label>
+      <div id="inputStatus"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Reaction conditions</legend>
+      <p class="cite" style="margin-top:0">Used by every T<sub>m</sub> calculation.</p>
+      <div class="grid2">
+        <label class="field"><span class="lab">Oligo (nM)</span><input type="number" id="optPrimerConc" value="500" min="1" step="50"></label>
+        <label class="field"><span class="lab">Na⁺ (mM)</span><input type="number" id="optNa" value="50" min="0" step="5"></label>
+        <label class="field"><span class="lab">Mg²⁺ (mM)</span><input type="number" id="optMg" value="1.5" min="0" step="0.5"></label>
+        <label class="field"><span class="lab">dNTPs (mM)</span><input type="number" id="optDntp" value="0.2" min="0" step="0.1"></label>
+      </div>
+    </fieldset>
+  </aside>
+
+  <main class="content">
+    <nav class="tabs" role="tablist" id="tabBar">
+      <button role="tab" data-panel="overview" aria-selected="true">Overview</button>
+      <button role="tab" data-panel="orf" aria-selected="false">ORFs</button>
+      <button role="tab" data-panel="translate" aria-selected="false">Translation</button>
+      <button role="tab" data-panel="restriction" aria-selected="false">Restriction</button>
+      <button role="tab" data-panel="primer" aria-selected="false">Primers</button>
+      <button role="tab" data-panel="align" aria-selected="false">Alignment</button>
+      <button role="tab" data-panel="motif" aria-selected="false">Motifs</button>
+      <button role="tab" data-panel="codon" aria-selected="false">Codon usage</button>
+      <button role="tab" data-panel="methods" aria-selected="false">Methods &amp; citation</button>
+    </nav>
+
+    <!-- ======================================================= OVERVIEW -->
+    <section class="panel active" id="panel-overview" role="tabpanel">
+      <div id="ovStatus"></div>
+      <div class="tiles" id="ovTiles"></div>
+
+      <div class="row" style="margin-top:14px">
+        <div class="card">
+          <h2>Base composition</h2>
+          <p class="sub">Counts over the active record, ambiguity codes shown separately.</p>
+          <div id="ovComposition"></div>
+        </div>
+        <div class="card">
+          <h2>Physical properties</h2>
+          <p class="sub">Single- and double-stranded mass, and A₂₆₀ conversion factors.</p>
+          <div id="ovPhysical"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>GC content and GC skew</h2>
+        <p class="sub">Sliding-window GC % (left axis) and GC skew (G−C)/(G+C). Hover for values.</p>
+        <div class="row" style="gap:10px;align-items:flex-end;margin-bottom:10px">
+          <label class="field" style="flex:0 0 130px;margin:0"><span class="lab">Window (nt)</span><input type="number" id="gcWindow" value="100" min="10" step="10"></label>
+          <label class="field" style="flex:0 0 130px;margin:0"><span class="lab">Step (nt)</span><input type="number" id="gcStep" value="10" min="1" step="1"></label>
+          <button id="btnGcRedraw" class="small">Redraw</button>
+        </div>
+        <div id="gcChart"></div>
+        <div id="gcTable"></div>
+      </div>
+
+      <div class="card">
+        <h2>Sequence</h2>
+        <p class="sub">Numbered 60 nt per line; the active record only.</p>
+        <div class="btn-row">
+          <button id="btnRevComp" class="small">Reverse complement</button>
+          <button id="btnTranscribe" class="small">Transcribe (DNA→RNA)</button>
+          <button id="btnCopySeq" class="small ghost">Copy FASTA</button>
+        </div>
+        <pre class="seqview" id="ovSeqView"></pre>
+      </div>
+    </section>
+
+    <!-- ============================================================ ORF -->
+    <section class="panel" id="panel-orf" role="tabpanel">
+      <div class="card">
+        <h2>Open reading frames</h2>
+        <p class="sub">Six-frame search with the selected genetic code.</p>
+        <div class="row" style="gap:10px;align-items:flex-end">
+          <label class="field" style="flex:0 0 150px;margin:0"><span class="lab">Min. protein (aa)</span><input type="number" id="orfMinAa" value="30" min="1"></label>
+          <div style="flex:0 0 auto">
+            <div class="checkline"><input type="checkbox" id="orfBothStrands" checked><label for="orfBothStrands">Both strands</label></div>
+            <div class="checkline"><input type="checkbox" id="orfRequireStart" checked><label for="orfRequireStart">Require start codon</label></div>
+          </div>
+          <div style="flex:0 0 auto">
+            <div class="checkline"><input type="checkbox" id="orfAltStarts"><label for="orfAltStarts">Allow alternative starts (TTG/CTG/GTG)</label></div>
+          </div>
+          <button id="btnOrf" class="primary small">Find ORFs</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Six-frame map</h2>
+        <p class="sub">Stop codons as ticks, start codons as notches, predicted ORFs as bars.</p>
+        <div id="orfMap"></div>
+      </div>
+
+      <div class="card">
+        <h2>ORF table</h2>
+        <div class="btn-row"><button id="btnOrfCsv" class="small">Download CSV</button><button id="btnOrfFasta" class="small">Download proteins (FASTA)</button></div>
+        <div id="orfTable"></div>
+      </div>
+    </section>
+
+    <!-- ==================================================== TRANSLATION -->
+    <section class="panel" id="panel-translate" role="tabpanel">
+      <div class="card">
+        <h2>Six-frame translation</h2>
+        <p class="sub">Terminators shown as <span class="mono">*</span>. Frame numbering is relative to each strand's own 5′ end.</p>
+        <div id="trFrames"></div>
+      </div>
+      <div class="card">
+        <h2>Protein properties</h2>
+        <p class="sub">Computed for the frame selected below, or for a protein record given as input.</p>
+        <label class="field" style="max-width:260px"><span class="lab">Frame / sequence</span><select id="trFrameSelect"></select></label>
+        <div class="tiles" id="trTiles"></div>
+        <h3>Amino-acid composition</h3>
+        <div id="trComposition"></div>
+      </div>
+    </section>
+
+    <!-- ==================================================== RESTRICTION -->
+    <section class="panel" id="panel-restriction" role="tabpanel">
+      <div class="card">
+        <h2>Restriction map</h2>
+        <p class="sub">Recognition sequences and cut coordinates follow REBASE. Degenerate sites and spacer sites are matched in full.</p>
+        <div class="row" style="gap:10px;align-items:flex-end">
+          <label class="field" style="flex:0 0 170px;margin:0">
+            <span class="lab">Show enzymes cutting</span>
+            <select id="reMaxCuts">
+              <option value="1">exactly once</option>
+              <option value="2">once or twice</option>
+              <option value="3">up to 3×</option>
+              <option value="">any number of times</option>
+            </select>
+          </label>
+          <div class="checkline" style="flex:0 0 auto"><input type="checkbox" id="reBlunt"><label for="reBlunt">Blunt cutters only</label></div>
+          <div class="checkline" style="flex:0 0 auto"><input type="checkbox" id="reNonCutters"><label for="reNonCutters">Include non-cutters</label></div>
+          <button id="btnRestriction" class="primary small">Map sites</button>
+        </div>
+        <div id="reSummary"></div>
+      </div>
+
+      <div class="card">
+        <h2>Site map</h2>
+        <div id="reMap"></div>
+      </div>
+
+      <div class="card">
+        <h2>Enzyme table</h2>
+        <p class="sub">Click an enzyme to add it to the digest below.</p>
+        <div class="btn-row"><button id="btnReCsv" class="small">Download CSV</button></div>
+        <div id="reTable"></div>
+      </div>
+
+      <div class="card">
+        <h2>Virtual digest</h2>
+        <p class="sub">Fragment sizes and a simulated agarose gel.</p>
+        <label class="field"><span class="lab">Enzymes (comma-separated)</span><input type="text" id="digestEnzymes" placeholder="EcoRI, HindIII"></label>
+        <div class="btn-row"><button id="btnDigest" class="primary small">Digest</button><button id="btnDigestClear" class="small ghost">Clear</button></div>
+        <div class="row">
+          <div class="card" style="flex:1 1 280px;margin:0">
+            <h3 style="margin-top:0">Fragments</h3>
+            <div id="digestTable"></div>
+          </div>
+          <div class="card" style="flex:0 1 320px;margin:0">
+            <h3 style="margin-top:0">Simulated gel</h3>
+            <div id="digestGel"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= PRIMER -->
+    <section class="panel" id="panel-primer" role="tabpanel">
+      <div class="card">
+        <h2>PCR primer design</h2>
+        <p class="sub">Candidates are enumerated in the flanking windows, filtered on the rules below, and paired on matched T<sub>m</sub>.</p>
+        <div class="grid3">
+          <label class="field"><span class="lab">Target start (nt)</span><input type="number" id="pTargetStart" value="1" min="1"></label>
+          <label class="field"><span class="lab">Target end (nt)</span><input type="number" id="pTargetEnd" value="0" min="0"></label>
+          <label class="field"><span class="lab">Product size (nt)</span><input type="text" id="pProduct" value="100-1000"></label>
+          <label class="field"><span class="lab">Primer length (nt)</span><input type="text" id="pLen" value="18-25"></label>
+          <label class="field"><span class="lab">T<sub>m</sub> range (°C)</span><input type="text" id="pTm" value="57-63"></label>
+          <label class="field"><span class="lab">GC range (%)</span><input type="text" id="pGc" value="40-60"></label>
+          <label class="field"><span class="lab">Max ΔT<sub>m</sub> (°C)</span><input type="number" id="pTmDiff" value="2" step="0.5" min="0"></label>
+          <label class="field"><span class="lab">Max poly-X run</span><input type="number" id="pPolyX" value="4" min="1"></label>
+          <label class="field"><span class="lab">Max pairs shown</span><input type="number" id="pMaxPairs" value="20" min="1"></label>
+        </div>
+        <div class="checkline"><input type="checkbox" id="pGcClamp" checked><label for="pGcClamp">Require a 3′ G or C (GC clamp)</label></div>
+        <div class="btn-row"><button id="btnPrimer" class="primary">Design primers</button></div>
+        <div id="primerStatus"></div>
+      </div>
+
+      <div class="card">
+        <h2>Primer pairs</h2>
+        <div class="btn-row"><button id="btnPrimerCsv" class="small">Download CSV</button></div>
+        <div id="primerTable"></div>
+      </div>
+
+      <div class="card">
+        <h2>Check your own oligo</h2>
+        <p class="sub">Paste any oligo to get its T<sub>m</sub> under three models plus full QC.</p>
+        <label class="field" style="max-width:420px"><span class="lab">Oligo (5′→3′)</span><input type="text" id="oligoInput" class="mono" placeholder="GTCTCGACTTGCATAGCTAG"></label>
+        <div id="oligoResult"></div>
+      </div>
+    </section>
+
+    <!-- ====================================================== ALIGNMENT -->
+    <section class="panel" id="panel-align" role="tabpanel">
+      <div class="card">
+        <h2>Pairwise alignment</h2>
+        <p class="sub">Needleman–Wunsch (global) and Smith–Waterman (local) with affine gap penalties.</p>
+        <div class="row">
+          <label class="field" style="flex:1 1 300px"><span class="lab">Sequence A (FASTA or raw)</span><textarea id="alnA" rows="5" spellcheck="false"></textarea></label>
+          <label class="field" style="flex:1 1 300px"><span class="lab">Sequence B (FASTA or raw)</span><textarea id="alnB" rows="5" spellcheck="false"></textarea></label>
+        </div>
+        <div class="grid3">
+          <label class="field"><span class="lab">Mode</span>
+            <select id="alnMode"><option value="global">Global (Needleman–Wunsch)</option><option value="local">Local (Smith–Waterman)</option></select>
+          </label>
+          <label class="field"><span class="lab">Scoring matrix</span><select id="alnMatrix"></select></label>
+          <label class="field"><span class="lab">Gap open / extend</span>
+            <div class="grid2" style="gap:0 6px">
+              <input type="number" id="alnGapOpen" value="10" step="0.5" min="0">
+              <input type="number" id="alnGapExtend" value="0.5" step="0.5" min="0">
+            </div>
+          </label>
+        </div>
+        <div class="checkline"><input type="checkbox" id="alnFreeEnds"><label for="alnFreeEnds">Free end gaps (semi-global / overlap)</label></div>
+        <div class="btn-row">
+          <button id="btnAlign" class="primary">Align</button>
+          <button id="btnAlignFromRecords" class="small">Use first two input records</button>
+        </div>
+        <div id="alnStatus"></div>
+      </div>
+      <div class="card">
+        <h2>Alignment</h2>
+        <div class="tiles" id="alnTiles"></div>
+        <div class="btn-row" style="margin-top:12px"><button id="btnAlnDownload" class="small">Download alignment (.txt)</button></div>
+        <pre class="mono-block" id="alnView"></pre>
+      </div>
+      <div class="card">
+        <h2>All-pairs identity</h2>
+        <p class="sub">Percent identity from global alignment of every pair of input records.</p>
+        <div class="btn-row"><button id="btnIdMatrix" class="small">Compute matrix</button></div>
+        <div id="alnMatrixOut"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================== MOTIF -->
+    <section class="panel" id="panel-motif" role="tabpanel">
+      <div class="card">
+        <h2>Motif and pattern search</h2>
+        <p class="sub">IUPAC consensus, PROSITE patterns, or raw regular expressions.</p>
+        <div class="row" style="gap:10px;align-items:flex-end">
+          <label class="field" style="flex:1 1 240px;margin:0"><span class="lab">Pattern</span><input type="text" id="motifPattern" class="mono" placeholder="TATAWAWR"></label>
+          <label class="field" style="flex:0 0 150px;margin:0"><span class="lab">Syntax</span>
+            <select id="motifSyntax"><option value="iupac">IUPAC</option><option value="prosite">PROSITE</option><option value="regex">Regular expression</option></select>
+          </label>
+          <label class="field" style="flex:0 0 220px;margin:0"><span class="lab">Preset</span><select id="motifPreset"></select></label>
+          <button id="btnMotif" class="primary small">Search</button>
+        </div>
+        <div class="checkline"><input type="checkbox" id="motifBoth" checked><label for="motifBoth">Search both strands</label></div>
+        <div class="checkline"><input type="checkbox" id="motifOverlap" checked><label for="motifOverlap">Report overlapping hits</label></div>
+        <div id="motifStatus"></div>
+      </div>
+      <div class="card">
+        <h2>Hits</h2>
+        <div class="btn-row"><button id="btnMotifCsv" class="small">Download CSV</button></div>
+        <div id="motifTable"></div>
+      </div>
+      <div class="card">
+        <h2>CpG islands</h2>
+        <p class="sub">Gardiner-Garden &amp; Frommer criteria: window ≥ 200 bp, GC ≥ 50 %, observed/expected CpG ≥ 0.6.</p>
+        <div class="row" style="gap:10px;align-items:flex-end">
+          <label class="field" style="flex:0 0 120px;margin:0"><span class="lab">Window</span><input type="number" id="cpgWindow" value="200" min="50" step="10"></label>
+          <label class="field" style="flex:0 0 120px;margin:0"><span class="lab">Min GC %</span><input type="number" id="cpgGc" value="50" min="0" max="100"></label>
+          <label class="field" style="flex:0 0 140px;margin:0"><span class="lab">Min obs/exp</span><input type="number" id="cpgRatio" value="0.6" step="0.05" min="0"></label>
+          <button id="btnCpg" class="small">Find islands</button>
+        </div>
+        <div id="cpgOut"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================== CODON -->
+    <section class="panel" id="panel-codon" role="tabpanel">
+      <div class="card">
+        <h2>Codon usage</h2>
+        <p class="sub">Frame-1 codon counts, RSCU, CAI and the effective number of codons (N<sub>c</sub>). Supply a coding sequence.</p>
+        <div class="row" style="gap:10px;align-items:flex-end">
+          <label class="field" style="flex:0 0 300px;margin:0"><span class="lab">Coding sequence to analyse</span>
+            <select id="codonSource"></select>
+          </label>
+          <label class="field" style="flex:0 0 260px;margin:0"><span class="lab">Reference set for CAI</span>
+            <select id="caiRef"><option value="ecoli">E. coli, highly expressed (Sharp &amp; Li 1987)</option><option value="self">The sequence itself</option></select>
+          </label>
+          <button id="btnCodon" class="primary small">Compute</button>
+        </div>
+        <div id="codonStatus"></div>
+        <div class="tiles" id="codonTiles" style="margin-top:12px"></div>
+      </div>
+      <div class="card">
+        <h2>RSCU by codon</h2>
+        <p class="sub">RSCU = 1.0 (dashed line) means no preference among synonymous codons.</p>
+        <div id="rscuChart"></div>
+      </div>
+      <div class="card">
+        <h2>Codon table</h2>
+        <div class="btn-row"><button id="btnCodonCsv" class="small">Download CSV</button></div>
+        <div id="codonTable"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================== METHODS -->
+    <section class="panel" id="panel-methods" role="tabpanel">
+      <div class="card">
+        <h2>Methods</h2>
+        <p class="sub">Copy this into a manuscript's methods section; every number SeqBench reports comes from one of the models below.</p>
+        <div id="methodsText"></div>
+      </div>
+      <div class="card">
+        <h2>How to cite</h2>
+        <div id="citationBlock"></div>
+      </div>
+      <div class="card">
+        <h2>Primary references</h2>
+        <ol class="cite" id="referenceList"></ol>
+      </div>
+      <div class="card">
+        <h2>Validation</h2>
+        <p class="sub">The analysis modules ship with a unit-test suite covering published worked examples and invariants.</p>
+        <div id="validationNote"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="tooltip" id="tooltip" role="status" aria-live="polite"></div>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+node_modules/
+*.log
+.DS_Store
+
+# Generated while building the manuscript figures (npm run figures).
+# The composites are layout scaffolds, and the exported report carries a
+# generation timestamp, so neither belongs in version control; both are
+# reproducible from the committed panels and the script.
+assets/figures/figure-*.html
+assets/figures/exported-report.html
+
+# Built by npm run package. The zip and the staged copy are reproducible from
+# docs/submission and docs/evidence, so neither is tracked.
+dist/
+
+# Built by npm run submission / bash tools/make-evidence.sh. Both are rebuilt
+# from the sources in this repository and shipped in the zip, so committing
+# them stored every file twice: once as its source and once as its product.
+docs/submission/
+docs/evidence/
+
+# The manuscript and everything that builds the journal submission package are
+# kept out of this repository: they are not part of the software, the target
+# journal is not settled, and drafts should not be public before publication.
+# They are preserved in the downloadable submission package instead.
+docs/manuscript*.md
+docs/manuscript-version.json
+docs/tables/
+assets/figures/
+tools/make-submission.mjs
+tools/make-zip.mjs
+tools/make-tables.mjs
+tools/make-figures.mjs
+tools/make-evidence.sh
+tools/make-changelog.mjs
+tools/bump-manuscript-version.mjs
+tools/check-manuscript.mjs
+build-submission.sh

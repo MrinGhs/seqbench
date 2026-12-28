@@ -1,0 +1,43 @@
+{
+  "name": "seqbench",
+  "version": "1.0.0",
+  "description": "SeqBench: a dependency-free, client-side web workbench for molecular biology sequence analysis",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "bench": "node tools/bench.mjs",
+    "validation-set": "node tools/make-validation-set.mjs",
+    "serve": "python3 -m http.server 8080",
+    "audit-enzymes": "node tools/audit-enzymes.mjs",
+    "audit-codons": "node tools/audit-codon-tables.mjs",
+    "emboss-enzymes": "node tools/make-emboss-enzymes.mjs",
+    "codon-fixture": "node tools/make-codon-fixture.mjs",
+    "standalone": "node tools/make-standalone.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MrinGhs/seqbench"
+  },
+  "keywords": [
+    "bioinformatics",
+    "molecular-biology",
+    "sequence-analysis",
+    "primer-design",
+    "restriction-mapping",
+    "orf",
+    "alignment"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "index.html",
+    "assets",
+    "src",
+    "docs",
+    "LICENSE",
+    "README.md",
+    "CITATION.cff"
+  ]
+}

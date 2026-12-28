@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use SeqBench in work you publish, please cite it as below, together with the primary method references for the analyses you used (listed in the Methods & citation tab)."
+title: "SeqBench: a dependency-free client-side workbench for molecular biology sequence analysis"
+abstract: >-
+  SeqBench is a sequence-analysis workbench that runs entirely in the browser,
+  with no server, no build step and no runtime dependencies. It provides
+  composition and GC analysis, six-frame ORF detection and translation,
+  restriction mapping and virtual digestion, PCR primer design with
+  nearest-neighbour thermodynamics, global and local pairwise alignment with
+  affine gap penalties, IUPAC/PROSITE motif search, and codon usage statistics.
+  No sequence data are transmitted at any stage.
+type: software
+version: 1.0.0
+license: MIT
+repository-code: "https://github.com/MrinGhs/seqbench"
+url: "https://mringhs.github.io/seqbench/"
+keywords:
+  - bioinformatics
+  - molecular biology
+  - sequence analysis
+  - primer design
+  - restriction mapping
+  - open reading frame
+  - sequence alignment
+  - codon usage
+  - client-side
+# TODO before publication: replace with the real author list. An ORCID is
+# optional; omit the line rather than inventing a value.
+authors:
+  - name: "TO BE COMPLETED"
