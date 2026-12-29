@@ -2061,7 +2061,7 @@ test('ORACLE: records are reported with usable identifiers and line numbers', ()
  * Melting temperatures computed by primer3's `oligotm` with the SantaLucia 1998
  * parameter set and salt correction (`oligotm -tp 1 -sc 1 -n 0 -d 500 -mv 50
  * -dv 0`), primer3 2.6.1. These are an external tool's values, not ours: at the
- * time they were taken SeqBench disagreed on every self-complementary oligo,
+ * time they were taken SeqEnclave disagreed on every self-complementary oligo,
  * which is how the symmetry correction came to be noticed.
  */
 const PRIMER3_TM = Object.freeze({
@@ -2370,7 +2370,7 @@ test('ORACLE: Tm agrees with primer3 under PCR conditions, not only at zero Mg2+
   for (const [oligo, expected] of Object.entries(published)) {
     const got = tmNearestNeighbour(oligo, conditions).tm;
     assert.ok(Math.abs(got - expected) < 0.01,
-      `${oligo}: SeqBench ${got.toFixed(3)} degC, primer3 ${expected} degC`);
+      `${oligo}: SeqEnclave ${got.toFixed(3)} degC, primer3 ${expected} degC`);
   }
 });
 

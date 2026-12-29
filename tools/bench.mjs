@@ -1,5 +1,5 @@
 /**
- * Performance benchmark for the SeqBench analysis modules.
+ * Performance benchmark for the SeqEnclave analysis modules.
  *
  *   node tools/bench.mjs              print the table
  *   node tools/bench.mjs --write      substitute {{TOKENS}} into a local docs/
@@ -66,7 +66,7 @@ const results = {
 
 const env = `Node ${process.version} (V8 ${process.versions.v8}) on ${os.cpus()[0]?.model?.trim() || 'unknown CPU'}, ${Math.round(os.totalmem() / 2 ** 30)} GB RAM, ${os.platform()} ${os.arch()}`;
 
-console.log(`\nSeqBench benchmark\n${env}\n`);
+console.log(`\nSeqEnclave benchmark\n${env}\n`);
 console.log('| Operation | Input | Time |');
 console.log('|---|---|---|');
 console.log(`| Six-frame ORF scan | ${results.ORF_LEN} nt | ${results.ORF_MS} ms |`);

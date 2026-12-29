@@ -18,7 +18,7 @@ Note on running `restrict` yourself: it needs REBASE's `embossre.enz`, which EMB
 not redistribute (only `embossre.equ` ships). Either run `rebaseextract` on REBASE's
 `withrefm` file, or generate the enzyme file from the panel with
 `node tools/make-emboss-enzymes.mjs`. The latter supplies the recognition sites and cut
-offsets from SeqBench's own table - which is independently REBASE-audited by
+offsets from SeqEnclave's own table - which is independently REBASE-audited by
 `npm run audit-enzymes` - so what `restrict` then verifies is the cut-position
 *arithmetic*, computed independently from that data, not the data itself. That is
 precisely the code that carried two defects, so it is the part worth checking this way.
@@ -26,10 +26,10 @@ Pass `-nolimit`, or EMBOSS reports enzymes under isoschizomer prototype names
 (DraI as AhaIII, BssHII as BsePI).
 
 **Acceptance:** identical enzyme set and identical positions. A missing enzyme is
-expected where it is absent from SeqBench's 75-enzyme panel; an enzyme present in both
+expected where it is absent from SeqEnclave's 75-enzyme panel; an enzyme present in both
 with a different position is a defect.
 
-| Enzyme | Site | Ends | SeqBench sites (n) | SeqBench positions | Top-strand cuts | External positions | Match? |
+| Enzyme | Site | Ends | SeqEnclave sites (n) | SeqEnclave positions | Top-strand cuts | External positions | Match? |
 |---|---|---|---|---|---|---|---|
 | AccI | `GTMKAC` | 5' overhang | 1 | 186 | 187 | | |
 | AgeI | `ACCGGT` | 5' overhang | 1 | 218 | 218 | | |

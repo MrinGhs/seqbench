@@ -69,7 +69,7 @@ const records = specs.map(([name, bias, note]) => {
   return { name, bias, note, seq, nc };
 });
 
-console.log('record                       bias   N_c (SeqBench)  reliable');
+console.log('record                       bias   N_c (SeqEnclave)  reliable');
 for (const r of records) {
   console.log(
     `${r.name.padEnd(28)} ${r.bias.toFixed(3)}  ${r.nc.nc.toFixed(3).padStart(8)}` +

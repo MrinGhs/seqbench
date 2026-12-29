@@ -7,7 +7,7 @@
 > comparison found; ORF coordinates differ only by the stop-codon convention. Per-check
 > results are recorded in each file under `docs/validation/`. Still open: NEBcutter and
 > NCBI ORFfinder (web tools, needing a browser) as a second opinion, and CAI against a
-> tool supplied with SeqBench's own reference table.
+> tool supplied with SeqEnclave's own reference table.
 
 
 Validation is organised in two tiers.
@@ -26,7 +26,7 @@ EMBOSS, NEBcutter, ORFfinder, IDT OligoAnalyzer and CodonW, and must be run by h
 on a machine with network access and those tools installed.
 
 This directory holds everything needed to answer the Tier 2 question. Each check ships with
-the input file, the exact command line or tool settings, SeqBench's own values
+the input file, the exact command line or tool settings, SeqEnclave's own values
 pre-filled, and an explicit acceptance criterion. Running them is a mechanical diff,
 not a re-derivation.
 
@@ -157,13 +157,13 @@ Check 1b exists because molecular weight is quoted on every supplier's spec shee
 a user will compare it within minutes of opening the tool — and because the end
 correction that distinguishes the 5'-OH form from the 5'-phosphate form is exactly the
 kind of detail that is easy to get wrong and impossible to notice from the number
-alone. SeqBench did get it wrong.
+alone. SeqEnclave did get it wrong.
 
 Composition statistics and motif search are omitted: they are
 arithmetically shallow, already pinned by unit tests, and have no single authoritative
 implementation to compare against. Protein pI and GRAVY are omitted for the same
 reason, with the caveat that pI values differ systematically between tools according to
-the pKa set used — if this is questioned, the answer is that SeqBench uses
+the pKa set used — if this is questioned, the answer is that SeqEnclave uses
 Lehninger values and the figure should be compared only against tools using the same
 set.
 

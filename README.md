@@ -1,4 +1,4 @@
-# SeqBench
+# SeqEnclave
 
 A sequence-analysis workbench for molecular biology that runs entirely in the
 browser. No installation, no server, no runtime dependencies, and no network

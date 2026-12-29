@@ -13,7 +13,7 @@ additive model. OligoAnalyzer uses a nearest-neighbour extinction model by defau
 will differ by a few per cent; compare against OligoCalc, or against OligoAnalyzer's
 additive setting, or record the model used.
 
-| Oligonucleotide | Length | SeqBench MW, 5′-OH (g/mol) | SeqBench ε₂₆₀ (L·mol⁻¹·cm⁻¹) | µg per A₂₆₀ | External MW | External ε₂₆₀ | Match? |
+| Oligonucleotide | Length | SeqEnclave MW, 5′-OH (g/mol) | SeqEnclave ε₂₆₀ (L·mol⁻¹·cm⁻¹) | µg per A₂₆₀ | External MW | External ε₂₆₀ | Match? |
 |---|---|---|---|---|---|---|---|
 | `GTCTCGACTTGCATAGCTAG` | 20 | 6108.03 | 208300 | 29.3 | | | |
 | `ATGGTGCATCTGACTCCTGA` | 20 | 6108.03 | 208300 | 29.3 | | | |
@@ -30,7 +30,7 @@ additive setting, or record the model used.
 
 ### Double-stranded mass
 
-| Duplex | bp | SeqBench dsDNA MW (g/mol) | g/mol per bp | External | Match? |
+| Duplex | bp | SeqEnclave dsDNA MW (g/mol) | g/mol per bp | External | Match? |
 |---|---|---|---|---|---|
 | `GTCTCGACTTGCATAGCTAG` | 20 | 12234.08 | 611.7 | | |
 | `ATGGTGCATCTGACTCCTGA` | 20 | 12234.08 | 611.7 | | |

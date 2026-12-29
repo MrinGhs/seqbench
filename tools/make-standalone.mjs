@@ -113,7 +113,7 @@ html = html.replace(/[ \t]*<script type="module" src="src\/app\.js"><\/script>\n
 // during embedding: check what the file actually contains.
 const embedded = /<script type="module">\n([\s\S]*?)\n<\/script>/.exec(html)?.[1];
 if (!embedded) throw new Error('the inline script could not be located in the emitted HTML');
-const probe = join(tmpdir(), `seqbench-bundle-${process.pid}.mjs`);
+const probe = join(tmpdir(), `seqenclave-bundle-${process.pid}.mjs`);
 writeFileSync(probe, embedded);
 try {
   execFileSync(process.execPath, ['--check', probe], { stdio: 'pipe' });
@@ -133,10 +133,10 @@ const external = [...html.matchAll(/(?:src|href)\s*=\s*"([^"]+)"/g)]
 if (external.length) throw new Error(`external references remain: ${external.join(', ')}`);
 
 mkdirSync(join(root, 'dist'), { recursive: true });
-const outFile = join(root, 'dist', `seqbench-standalone-v${version}.html`);
+const outFile = join(root, 'dist', `seqenclave-standalone-v${version}.html`);
 writeFileSync(outFile, html);
 
 const kb = (n) => `${(n / 1024).toFixed(0)} kB`;
-console.log(`Wrote dist/seqbench-standalone-v${version}.html  (${kb(Buffer.byteLength(html))})`);
+console.log(`Wrote dist/seqenclave-standalone-v${version}.html  (${kb(Buffer.byteLength(html))})`);
 console.log(`  ${order.length} modules inlined in dependency order:`);
 console.log(`  ${order.join(' -> ')}`);

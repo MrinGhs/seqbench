@@ -1,8 +1,8 @@
 cff-version: 1.2.0
-message: "If you use SeqBench in work you publish, please cite it as below, together with the primary method references for the analyses you used (listed in the Methods & citation tab)."
-title: "SeqBench: a dependency-free client-side workbench for molecular biology sequence analysis"
+message: "If you use SeqEnclave in work you publish, please cite it as below, together with the primary method references for the analyses you used (listed in the Methods & citation tab)."
+title: "SeqEnclave: a dependency-free client-side workbench for molecular biology sequence analysis"
 abstract: >-
-  SeqBench is a sequence-analysis workbench that runs entirely in the browser,
+  SeqEnclave is a sequence-analysis workbench that runs entirely in the browser,
   with no server, no build step and no runtime dependencies. It provides
   composition and GC analysis, six-frame ORF detection and translation,
   restriction mapping and virtual digestion, PCR primer design with
@@ -10,11 +10,11 @@ abstract: >-
   affine gap penalties, IUPAC/PROSITE motif search, and codon usage statistics.
   No sequence data are transmitted at any stage.
 type: software
-version: 1.0.0
+version: 1.1.0
 date-released: 2026-12-29
 license: MIT
-repository-code: "https://github.com/MrinGhs/seqbench"
-url: "https://mringhs.github.io/seqbench/"
+repository-code: "https://github.com/MrinGhs/seqenclave"
+url: "https://mringhs.github.io/seqenclave/"
 keywords:
   - bioinformatics
   - molecular biology

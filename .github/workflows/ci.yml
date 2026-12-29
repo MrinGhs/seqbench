@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      # No install step: SeqBench has no dependencies, runtime or development.
+      # No install step: SeqEnclave has no dependencies, runtime or development.
       - name: Run tests
         run: npm test
       - name: Run benchmark

@@ -13,10 +13,10 @@ chips -seqall 04-codon.fasta -outfile chips.txt
 codonw 04-codon.fasta -nomenu -cai -enc -gc3s
 ```
 
-**Important caveat on CAI:** the value depends entirely on the reference set. SeqBench
+**Important caveat on CAI:** the value depends entirely on the reference set. SeqEnclave
 bundles an abridged highly-expressed *E. coli* table; EMBOSS `Eco_h.cut` is a
 different tabulation of the same organism. Expect the same *ranking* of sequences and
-a similar magnitude, **not** an identical number. To compare exactly, export SeqBench's
+a similar magnitude, **not** an identical number. To compare exactly, export SeqEnclave's
 reference weights and supply the identical table to both tools.
 
 Nc has no such dependency and should agree closely.
@@ -65,7 +65,7 @@ this purpose. The comparison was therefore repeated on sequences spanning the wh
 meaningful range, built so that every amino acid stays represented while the preference
 for one codon per family is varied:
 
-| Codon-usage bias | SeqBench N_c | EMBOSS `chips` N_c | Delta |
+| Codon-usage bias | SeqEnclave N_c | EMBOSS `chips` N_c | Delta |
 |---|---|---|---|
 | even | 61.000 | 61.000 | 0.000 |
 | mild | 43.827 | 43.827 | 0.000 |
@@ -75,16 +75,16 @@ for one codon per family is varied:
 Exact agreement to three decimals across the full range 61 → 21.5.
 
 One divergence is worth recording because it is informative rather than a defect. On a
-sequence using only three amino acids, SeqBench returned 48.003 and `chips` 38.994.
+sequence using only three amino acids, SeqEnclave returned 48.003 and `chips` 38.994.
 There, several degeneracy classes are not estimable at all, so both tools are
-substituting for missing terms — SeqBench imputes from the estimable classes and
+substituting for missing terms — SeqEnclave imputes from the estimable classes and
 **reports `reliable: false`**, while `chips` returns a bare number. N_c is not a
 meaningful statistic for such a sequence; the difference reflects two defensible choices
-in a regime where the quantity is undefined, and SeqBench says so where EMBOSS does not.
+in a regime where the quantity is undefined, and SeqEnclave says so where EMBOSS does not.
 
 CAI is **not** compared here. CAI is defined relative to a reference set of highly
 expressed genes, and values from two tools are incomparable unless the reference table
-is identical; EMBOSS's shipped `.cut` tables are not the table SeqBench carries. Compare
+is identical; EMBOSS's shipped `.cut` tables are not the table SeqEnclave carries. Compare
 CAI only against a tool given the same reference, or compare rankings rather than values.
 
 ## Fixture provenance (corrected 2026-12-28)
@@ -96,9 +96,9 @@ made for it. The file now holds four sequences generated deterministically by
 `node tools/make-codon-fixture.mjs`, with synonymous-codon bias graded from
 uniform to near-single-codon.
 
-Values printed by EMBOSS `chips` 6.6.0 for the shipped file, and by SeqBench:
+Values printed by EMBOSS `chips` 6.6.0 for the shipped file, and by SeqEnclave:
 
-| Record | EMBOSS `chips` | SeqBench | Difference |
+| Record | EMBOSS `chips` | SeqEnclave | Difference |
 | :--- | ---: | ---: | ---: |
 | `uniform_synonymous_usage` | 60.882 | 60.882 | 0.000 |
 | `mild_bias` | 42.511 | 42.511 | 0.000 |

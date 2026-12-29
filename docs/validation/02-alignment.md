@@ -22,7 +22,7 @@ equal-scoring traceback is acceptable where co-optimal alignments exist; a diffe
 
 **RUN 2026-12-28, EMBOSS 6.6.0.0. Result: PASS — every metric identical.**
 
-| Comparison | Metric | SeqBench | EMBOSS | Match? |
+| Comparison | Metric | SeqEnclave | EMBOSS | Match? |
 |---|---|---|---|---|
 | DNA global (needle) | Score | **1333.0** | 1333.0 | yes |
 | DNA global | Length | 300 | 300 | yes |
@@ -35,5 +35,5 @@ equal-scoring traceback is acceptable where co-optimal alignments exist; a diffe
 | Protein global | Identity | 148/150 (98.7 %) | 148/150 (98.7 %) | yes |
 
 > Note on EMBOSS end-gap handling: `needle` penalises terminal gaps by default
-> (`-endweight` controls this). SeqBench's default global mode does the same; its
+> (`-endweight` controls this). SeqEnclave's default global mode does the same; its
 > "free end gaps" option corresponds to `needle -endweight N`. Compare like with like.

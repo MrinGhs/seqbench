@@ -23,7 +23,7 @@ top-strand coordinates.
 polarity in both orientations — the enzyme makes the same cut whichever strand it
 binds.
 
-| Enzyme | Site | Strand | Site position | SeqBench top cut | SeqBench bottom cut | Overhang | External top cut | External bottom cut | Match? |
+| Enzyme | Site | Strand | Site position | SeqEnclave top cut | SeqEnclave bottom cut | Overhang | External top cut | External bottom cut | Match? |
 |---|---|---|---|---|---|---|---|---|---|
 | BbsI | `GAAGAC` | + | 21 | 28 | 32 | 4 nt 5' | | | |
 | BbsI | `GAAGAC` | - | 47 | 40 | 44 | 4 nt 5' | | | |
@@ -43,7 +43,7 @@ polarity, that is the defect described above.
 
 **RUN 2026-12-28, EMBOSS 6.6.0.0 `restrict`. Result: PASS.**
 
-| Enzyme | Site | Strand | SeqBench cuts | EMBOSS cuts | Match |
+| Enzyme | Site | Strand | SeqEnclave cuts | EMBOSS cuts | Match |
 |---|---|---|---|---|---|
 | BbsI | 21 | + | 28/32 | 28/32 | yes |
 | BbsI | 47 | − | 40/44 | 40/44 | yes |
@@ -57,5 +57,5 @@ every non-palindromic site on the plus strand, so it exercised **no** minus-stra
 all — confirmed by instrumenting the comparison, which reported 0 of 155 cut sites on the
 minus strand. The transposed minus-strand coordinates would therefore have passed check 3
 unnoticed. On this fixture EMBOSS confirms all three minus-strand cuts; before the fix
-SeqBench reported them reversed (44/40, 97/93, 149/145), so this check would have caught
+SeqEnclave reported them reversed (44/40, 97/93, 149/145), so this check would have caught
 the defect.

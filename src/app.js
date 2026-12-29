@@ -1,5 +1,5 @@
 /**
- * SeqBench application controller.
+ * SeqEnclave application controller.
  *
  * Holds the parsed records and the analysis options, wires the panels, and
  * calls into the analysis modules. No network requests are made at any point:
@@ -29,7 +29,7 @@ import {
 } from './ui.js';
 import { gcChart, frameMapChart, restrictionMapChart, gelChart, rscuChart, compositionBars } from './charts.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 
 /* ------------------------------------------------------------------ state */
 
@@ -884,7 +884,7 @@ const REFERENCES = [
 
 function renderMethods() {
   setHTML('#methodsText', `
-    <p>Sequence analyses were performed in SeqBench v${VERSION}, a dependency-free client-side workbench.
+    <p>Sequence analyses were performed in SeqEnclave v${VERSION}, a dependency-free client-side workbench.
     Base composition and GC content were computed excluding IUPAC ambiguity codes from the denominator.
     Oligonucleotide melting temperatures were calculated with the unified nearest-neighbour thermodynamic
     parameters of SantaLucia (1998), with the entropic salt correction of the same work and conversion of
@@ -906,7 +906,7 @@ function renderMethods() {
     Protein mass, theoretical pI and GRAVY were computed from average isotopic residue masses, bisection
     on net charge, and the hydropathy scale of Kyte &amp; Doolittle (1982), respectively.
     No sequence data were transmitted to any server at any stage of the analysis.</p>
-    <details class="methods"><summary>Reporting a figure or table from SeqBench</summary>
+    <details class="methods"><summary>Reporting a figure or table from SeqEnclave</summary>
     <p>Every table carries a CSV export, and every figure is inline SVG — right-click → “Save image as…”,
     or use <b>Export report</b> in the header for a single self-contained HTML file containing the active
     record, the options used and all current results. State the version number and the parameters
@@ -914,13 +914,13 @@ function renderMethods() {
     </details>`);
 
   setHTML('#citationBlock', `
-    <p>If SeqBench contributed to work you are publishing, please cite the software and the primary
+    <p>If SeqEnclave contributed to work you are publishing, please cite the software and the primary
     method references for the specific analyses you used:</p>
-    <pre class="mono-block">SeqBench v${VERSION}: a dependency-free client-side workbench for
+    <pre class="mono-block">SeqEnclave v${VERSION}: a dependency-free client-side workbench for
 molecular biology sequence analysis. Available at &lt;repository URL&gt;.</pre>
     <details class="methods"><summary>BibTeX</summary>
-    <pre class="mono-block">@software{seqbench,
-  title   = {SeqBench: a dependency-free client-side workbench for
+    <pre class="mono-block">@software{seqenclave,
+  title   = {SeqEnclave: a dependency-free client-side workbench for
              molecular biology sequence analysis},
   version = {${VERSION}},
   year    = {${new Date().getFullYear()}},
@@ -948,7 +948,7 @@ function exportReport() {
   if (!r) return;
   const when = new Date().toISOString();
   const parts = [];
-  parts.push(`<h1>SeqBench report</h1><p><b>Record:</b> ${h(r.header)}<br><b>Length:</b> ${int(r.seq.length)}<br><b>Type:</b> ${h(effectiveType())}<br><b>Topology:</b> ${h(state.topology)}<br><b>Genetic code:</b> ${h(state.code)}<br><b>Conditions:</b> ${int(state.conditions.primerConc)} nM oligo, ${state.conditions.na} mM Na⁺, ${state.conditions.mg} mM Mg²⁺, ${state.conditions.dntp} mM dNTPs<br><b>Generated:</b> ${h(when)} by SeqBench v${VERSION}</p>`);
+  parts.push(`<h1>SeqEnclave report</h1><p><b>Record:</b> ${h(r.header)}<br><b>Length:</b> ${int(r.seq.length)}<br><b>Type:</b> ${h(effectiveType())}<br><b>Topology:</b> ${h(state.topology)}<br><b>Genetic code:</b> ${h(state.code)}<br><b>Conditions:</b> ${int(state.conditions.primerConc)} nM oligo, ${state.conditions.na} mM Na⁺, ${state.conditions.mg} mM Mg²⁺, ${state.conditions.dntp} mM dNTPs<br><b>Generated:</b> ${h(when)} by SeqEnclave v${VERSION}</p>`);
 
   for (const [id, title] of [
     ['panel-overview', 'Overview'],
@@ -972,11 +972,11 @@ function exportReport() {
     .join('\n');
 
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
-<title>SeqBench report — ${h(r.id)}</title><style>${css}</style></head>
+<title>SeqEnclave report — ${h(r.id)}</title><style>${css}</style></head>
 <body style="padding:24px;max-width:1100px;margin:0 auto">${parts.join('\n')}
-<hr><p class="cite">Produced entirely in the browser by SeqBench v${VERSION}; no sequence data left this machine.</p>
+<hr><p class="cite">Produced entirely in the browser by SeqEnclave v${VERSION}; no sequence data left this machine.</p>
 </body></html>`;
-  download(`seqbench_report_${r.id.replace(/[^\w.-]/g, '_')}.html`, html, 'text/html');
+  download(`seqenclave_report_${r.id.replace(/[^\w.-]/g, '_')}.html`, html, 'text/html');
 }
 
 /* ----------------------------------------------------------- panel wiring */
@@ -1097,7 +1097,7 @@ function wirePanels() {
     const a = state.results.alignment;
     if (!a) return;
     const txt =
-      `# SeqBench v${VERSION} pairwise alignment\n` +
+      `# SeqEnclave v${VERSION} pairwise alignment\n` +
       `# mode=${a.res.mode} score=${a.res.score.toFixed(2)} identity=${a.res.identityPercent.toFixed(2)}% ` +
       `similarity=${a.res.similarityPercent.toFixed(2)}% gaps=${a.res.gapPercent.toFixed(2)}%\n\n` +
       formatAlignment(a.res, { width: 60, nameA: a.nameA, nameB: a.nameB });

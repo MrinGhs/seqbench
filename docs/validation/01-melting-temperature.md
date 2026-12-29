@@ -20,7 +20,7 @@ Result: PASS after a fix — agreement is now exact (0.00 degC) on every oligo.*
 
 This check found a real defect. On the first run, 9 of 12 oligos agreed to 0.00 degC and
 three disagreed by 0.88-1.12 degC: `GCGCGCGCGCGCGCGCGCGC`, `ACGTACGTACGTACGT` and
-`TGCATGCATGCATGCATGCA` - every one of them self-complementary, and no others. SeqBench
+`TGCATGCATGCATGCATGCA` - every one of them self-complementary, and no others. SeqEnclave
 applied the C_T/4 concentration term unconditionally and omitted SantaLucia's symmetry
 correction, so palindromic oligonucleotides read about 1 degC low. Both strands of a
 self-complementary duplex are the same molecule, so the term is C_T and
@@ -30,7 +30,7 @@ oligonucleotides (40 of them self-complementary) and a six-point salt series.
 **Acceptance:** agreement within 1.0 degC. A systematic offset across all oligos
 indicates a salt-correction or concentration mismatch, not a parameter error.
 
-| # | Oligo (5'->3') | nt | GC % | SeqBench NN Tm (degC) | External Tm | Delta |
+| # | Oligo (5'->3') | nt | GC % | SeqEnclave NN Tm (degC) | External Tm | Delta |
 |---|---|---|---|---|---|---|
 | 1 | `GTCTCGACTTGCATAGCTAG` | 20 | 50.0 | **52.96** | 52.96 | 0.00 |
 | 2 | `ATGGTGCATCTGACTCCTGA` | 20 | 50.0 | **55.74** | 55.74 | 0.00 |
@@ -49,7 +49,7 @@ indicates a salt-correction or concentration mismatch, not a parameter error.
 
 Published dH / dS can be compared directly where the tool exposes them.
 
-| Oligo | SeqBench dH (kcal/mol) | SeqBench dS (cal/mol/K, salt-corrected) |
+| Oligo | SeqEnclave dH (kcal/mol) | SeqEnclave dS (cal/mol/K, salt-corrected) |
 |---|---|---|
 | `GTCTCGACTTGCATAGCTAG` | -156.9 | -449.5 |
 | `ATGGTGCATCTGACTCCTGA` | -151.1 | -427.8 |
@@ -66,7 +66,7 @@ These rows test the von Ahsen (2001) conversion,
 correction, 500 nM oligo). Result: PASS after a fix.**
 
 This check found a second real defect, and the first run of it could not have.
-SeqBench used a linear conversion, [Na+]eq = [Na+] + 140 x ([Mg2+] - [dNTP]). The
+SeqEnclave used a linear conversion, [Na+]eq = [Na+] + 140 x ([Mg2+] - [dNTP]). The
 published relation is sub-linear. The earlier comparison in this file was run at
 [Mg2+] = 0 by design, to isolate the nearest-neighbour parameters and the
 monovalent correction from the divalent conversion - and so could not see the
@@ -74,7 +74,7 @@ divalent conversion at all, at any oligo. Repeating it in PCR buffer exposed a
 systematic offset of about +1 degC, in the direction that makes a primer look more
 stable than it is:
 
-| Oligo (5'->3') | SeqBench, linear 140x | SeqBench, published 120*sqrt | primer3 | Delta after fix |
+| Oligo (5'->3') | SeqEnclave, linear 140x | SeqEnclave, published 120*sqrt | primer3 | Delta after fix |
 |---|---|---|---|---|
 | `GTCTCGACTTGCATAGCTAG` | 60.40 | **59.33** | 59.326 | 0.00 |
 | `ATGGTGCATCTGACTCCTGA` | 63.60 | **62.47** | 62.469 | 0.00 |
@@ -87,7 +87,7 @@ relation itself is pinned at four buffer compositions in `test/oracles.test.js`,
 including the case where dNTPs chelate all the magnesium and the divalent term
 must vanish rather than go negative.
 
-| Na+ (mM) | Mg2+ (mM) | dNTP (mM) | [Na+]eq (mM) | SeqBench Tm (degC) | External Tm |
+| Na+ (mM) | Mg2+ (mM) | dNTP (mM) | [Na+]eq (mM) | SeqEnclave Tm (degC) | External Tm |
 |---|---|---|---|---|---|
 | 50 | 0 | 0 | 50.0 | **52.96** | |
 | 50 | 1.5 | 0 | 197.0 | **59.59** | |

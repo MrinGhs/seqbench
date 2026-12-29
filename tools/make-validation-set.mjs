@@ -3,7 +3,7 @@
  *
  *   node tools/make-validation-set.mjs
  *
- * Writes docs/validation/ : input files for established tools, plus SeqBench's
+ * Writes docs/validation/ : input files for established tools, plus SeqEnclave's
  * own values for each, so that comparison is a mechanical diff rather than a
  * re-derivation. Nothing here contacts the network; the external tools are run
  * by hand and their output pasted into the results column.
@@ -70,7 +70,7 @@ Mg2+ = 0 mM, dNTPs = 0 mM. In Primer3 \`oligotm\` use \`-tp 1 -sc 1 -n 0 -d 0 -m
 **Acceptance:** agreement within 1.0 degC. A systematic offset across all oligos
 indicates a salt-correction or concentration mismatch, not a parameter error.
 
-| # | Oligo (5'->3') | nt | GC % | SeqBench NN Tm (degC) | External Tm | Delta |
+| # | Oligo (5'->3') | nt | GC % | SeqEnclave NN Tm (degC) | External Tm | Delta |
 |---|---|---|---|---|---|---|
 `;
 TM_OLIGOS.forEach((o, i) => {
@@ -82,7 +82,7 @@ tm += `
 
 Published dH / dS can be compared directly where the tool exposes them.
 
-| Oligo | SeqBench dH (kcal/mol) | SeqBench dS (cal/mol/K, salt-corrected) |
+| Oligo | SeqEnclave dH (kcal/mol) | SeqEnclave dS (cal/mol/K, salt-corrected) |
 |---|---|---|
 `;
 for (const o of TM_OLIGOS.slice(0, 4)) {
@@ -94,7 +94,7 @@ tm += `
 
 These rows test the von Ahsen (2001) conversion, [Na+]eq = [monovalent] + 120 * sqrt([Mg2+] - [dNTP]).
 
-| Na+ (mM) | Mg2+ (mM) | dNTP (mM) | [Na+]eq (mM) | SeqBench Tm (degC) | External Tm |
+| Na+ (mM) | Mg2+ (mM) | dNTP (mM) | [Na+]eq (mM) | SeqEnclave Tm (degC) | External Tm |
 |---|---|---|---|---|---|
 `;
 for (const c of [
@@ -112,7 +112,7 @@ write('01-melting-temperature.md', tm);
 // calculator and is quoted on every supplier's spec sheet, so it is cheap to
 // check and easy to get wrong: the end correction distinguishes the 5'-OH form
 // that synthesis delivers from the 5'-phosphate form, and the two differ by
-// 79.98 g/mol. SeqBench reported the wrong form until this was caught.
+// 79.98 g/mol. SeqEnclave reported the wrong form until this was caught.
 let mass = `# Validation 1b — molecular weight and extinction coefficient
 
 Compare against IDT OligoAnalyzer (https://www.idtdna.com/calc/analyzer) or OligoCalc
@@ -128,7 +128,7 @@ additive model. OligoAnalyzer uses a nearest-neighbour extinction model by defau
 will differ by a few per cent; compare against OligoCalc, or against OligoAnalyzer's
 additive setting, or record the model used.
 
-| Oligonucleotide | Length | SeqBench MW, 5\u2032-OH (g/mol) | SeqBench \u03b5\u2082\u2086\u2080 (L\u00b7mol\u207b\u00b9\u00b7cm\u207b\u00b9) | \u00b5g per A\u2082\u2086\u2080 | External MW | External \u03b5\u2082\u2086\u2080 | Match? |
+| Oligonucleotide | Length | SeqEnclave MW, 5\u2032-OH (g/mol) | SeqEnclave \u03b5\u2082\u2086\u2080 (L\u00b7mol\u207b\u00b9\u00b7cm\u207b\u00b9) | \u00b5g per A\u2082\u2086\u2080 | External MW | External \u03b5\u2082\u2086\u2080 | Match? |
 |---|---|---|---|---|---|---|---|
 `;
 for (const o of TM_OLIGOS) {
@@ -139,7 +139,7 @@ for (const o of TM_OLIGOS) {
 mass += `
 ### Double-stranded mass
 
-| Duplex | bp | SeqBench dsDNA MW (g/mol) | g/mol per bp | External | Match? |
+| Duplex | bp | SeqEnclave dsDNA MW (g/mol) | g/mol per bp | External | Match? |
 |---|---|---|---|---|---|
 `;
 for (const o of TM_OLIGOS.slice(0, 4)) {
@@ -193,7 +193,7 @@ needle -asequence 02-alignment-protein.fasta:protein_A \\
 equal-scoring traceback is acceptable where co-optimal alignments exist; a different
 *score* is a defect.
 
-| Comparison | Metric | SeqBench | EMBOSS | Match? |
+| Comparison | Metric | SeqEnclave | EMBOSS | Match? |
 |---|---|---|---|---|
 | DNA global (needle) | Score | **${gGlobal.score.toFixed(1)}** | | |
 | DNA global | Length | ${gGlobal.alignmentLength} | | |
@@ -206,7 +206,7 @@ equal-scoring traceback is acceptable where co-optimal alignments exist; a diffe
 | Protein global | Identity | ${pGlobal.identities}/${pGlobal.alignmentLength} (${pGlobal.identityPercent.toFixed(1)} %) | | |
 
 > Note on EMBOSS end-gap handling: \`needle\` penalises terminal gaps by default
-> (\`-endweight\` controls this). SeqBench's default global mode does the same; its
+> (\`-endweight\` controls this). SeqEnclave's default global mode does the same; its
 > "free end gaps" option corresponds to \`needle -endweight N\`. Compare like with like.
 `);
 
@@ -228,10 +228,10 @@ the first base of the recognition sequence. Note that NEBcutter reports the *cut
 position rather than the site start for some displays; compare the column you mean.
 
 **Acceptance:** identical enzyme set and identical positions. A missing enzyme is
-expected where it is absent from SeqBench's 75-enzyme panel; an enzyme present in both
+expected where it is absent from SeqEnclave's 75-enzyme panel; an enzyme present in both
 with a different position is a defect.
 
-| Enzyme | Site | Ends | SeqBench sites (n) | SeqBench positions | Top-strand cuts | External positions | Match? |
+| Enzyme | Site | Ends | SeqEnclave sites (n) | SeqEnclave positions | Top-strand cuts | External positions | Match? |
 |---|---|---|---|---|---|---|---|
 `;
 for (const m of mapped) {
@@ -299,7 +299,7 @@ top-strand coordinates.
 polarity in both orientations — the enzyme makes the same cut whichever strand it
 binds.
 
-| Enzyme | Site | Strand | Site position | SeqBench top cut | SeqBench bottom cut | Overhang | External top cut | External bottom cut | Match? |
+| Enzyme | Site | Strand | Site position | SeqEnclave top cut | SeqEnclave bottom cut | Overhang | External top cut | External bottom cut | Match? |
 |---|---|---|---|---|---|---|---|---|---|
 `;
 for (const e of expected) {
@@ -347,15 +347,15 @@ chips -seqall 04-codon.fasta -outfile chips.txt
 codonw 04-codon.fasta -nomenu -cai -enc -gc3s
 \`\`\`
 
-**Important caveat on CAI:** the value depends entirely on the reference set. SeqBench
+**Important caveat on CAI:** the value depends entirely on the reference set. SeqEnclave
 bundles an abridged highly-expressed *E. coli* table; EMBOSS \`Eco_h.cut\` is a
 different tabulation of the same organism. Expect the same *ranking* of sequences and
-a similar magnitude, **not** an identical number. To compare exactly, export SeqBench's
+a similar magnitude, **not** an identical number. To compare exactly, export SeqEnclave's
 reference weights and supply the identical table to both tools.
 
 Nc has no such dependency and should agree closely.
 
-| Metric | SeqBench | External | Notes |
+| Metric | SeqEnclave | External | Notes |
 |---|---|---|---|
 | Codons analysed | ${usage.totalCodons} | | excludes ambiguous codons |
 | CAI (bundled E. coli ref) | **${cai(orfNt, w).toFixed(4)}** | | reference-set dependent |
@@ -382,7 +382,7 @@ transeq -sequence 05-orf.fasta -frame 6 -table 0 -outfile transeq.txt
 \`\`\`
 
 **Match the settings:** ORFfinder "minimal ORF length" in nt (90 nt = 30 aa);
-genetic code 1; "ATG only" to match the SeqBench default. EMBOSS \`getorf -find 1\`
+genetic code 1; "ATG only" to match the SeqEnclave default. EMBOSS \`getorf -find 1\`
 returns translations between stops, which is **not** the same definition as an
 ATG-initiated ORF — use \`-find 3\` for ATG-initiated regions if comparing like with
 like.
@@ -391,7 +391,7 @@ like.
 coordinate discrepancy that equals (sequence length - reported position + 1) indicates a
 strand-convention difference rather than a defect.
 
-| Field | SeqBench (default: ATG only, >=30 aa, both strands) |
+| Field | SeqEnclave (default: ATG only, >=30 aa, both strands) |
 |---|---|
 | See \`docs/validation/05-orf-results.csv\`, exported from the ORFs panel | |
 
