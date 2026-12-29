@@ -203,10 +203,16 @@ test('Mg2+ is converted to Na+ equivalents and chelated by dNTPs', () => {
   const noMg = tmNearestNeighbour(p, { na: 50, mg: 0 });
   const withMg = tmNearestNeighbour(p, { na: 50, mg: 1.5 });
   assert.ok(withMg.tm > noMg.tm);
-  close(withMg.naEff, 50 + 140 * 1.5, 1e-9);
+  close(withMg.naEff, 50 + 120 * Math.sqrt(1.5), 1e-9);
   const chelated = tmNearestNeighbour(p, { na: 50, mg: 1.5, dntp: 0.5 });
-  close(chelated.naEff, 50 + 140 * 1.0, 1e-9);
+  close(chelated.naEff, 50 + 120 * Math.sqrt(1.0), 1e-9);
   assert.ok(chelated.tm < withMg.tm);
+
+  // dNTPs in excess of Mg2+ leave no free divalent cation, so the divalent
+  // term vanishes rather than going negative or NaN.
+  const swamped = tmNearestNeighbour(p, { na: 50, mg: 0.2, dntp: 2 });
+  close(swamped.naEff, 50, 1e-9);
+  assert.ok(Number.isFinite(swamped.tm), 'Tm must stay finite when dNTPs exceed Mg2+');
 });
 
 test('Wallace and GC-formula Tm', () => {

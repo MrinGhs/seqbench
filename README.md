@@ -27,7 +27,7 @@ It is static files, so any web server will do:
 npm run serve
 ```
 
-Then open <http://localhost:8000>.
+Then open <http://localhost:8080>.
 
 Opening `index.html` by double-clicking does **not** work: browsers refuse to
 load ES modules from a `file://` URL. For that case, build a single file with
@@ -43,7 +43,7 @@ npm run standalone
 npm test
 ```
 
-142 tests. They check published worked examples, algorithmic invariants, and
+150 tests. They check published worked examples, algorithmic invariants, and
 agreement with independent sources of truth — the NCBI genetic code tables and
 the REBASE enzyme data as distributed with Biopython, and the published
 nearest-neighbour thermodynamic parameters — rather than chasing line coverage.

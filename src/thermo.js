@@ -6,7 +6,8 @@
  * Salt correction:
  *   SantaLucia J Jr (1998), entropic form: dS + 0.368 * (N-1) * ln([Na+]).
  * Divalent-cation to monovalent conversion:
- *   von Ahsen N et al. (2001) Clin Chem 47:1956-1961  ([Na+]eq = [Mg2+] * 140).
+ *   von Ahsen N et al. (2001) Clin Chem 47:1956-1961
+ *   ([Na+]eq = [monovalent] + 120 * sqrt([Mg2+] - [dNTP]), concentrations in mM).
  * Comparative models: Wallace rule (Wallace RB et al. 1979, NAR 6:3543) and
  * the GC-content formula of Marmur & Doty (1962) J Mol Biol 5:109.
  */
@@ -69,9 +70,21 @@ export function tmNearestNeighbour(seq, opts = {}) {
     dS += init[1];
   }
 
-  // Free Mg2+ after dNTP chelation (1:1 stoichiometry).
+  // Free Mg2+ after dNTP chelation (1:1 stoichiometry), converted to monovalent
+  // equivalents by the relation von Ahsen et al. (2001) fit to 475 duplexes:
+  //
+  //   [Na+]eq = [monovalent] + 120 * sqrt([Mg2+] - [dNTP])        (mmol/L)
+  //
+  // The square root is not decoration: divalent screening of the phosphate
+  // backbone does not scale linearly with concentration. An earlier version
+  // here used a linear 140 x ([Mg2+] - [dNTP]), which is the form quoted for a
+  // *single* condition rather than the published relation; at the interface
+  // defaults (1.5 mM Mg2+, 0.2 mM dNTP) it overstates [Na+]eq by 45 mM and the
+  // melting temperature by about 1 degC, in the direction that makes a primer
+  // look more stable than it is. Where dNTPs chelate all the Mg2+ there is no
+  // divalent contribution at all.
   const freeMg = Math.max(0, mg - dntp);
-  const naEff = na + 140 * freeMg; // mM Na+ equivalents
+  const naEff = na + (freeMg > 0 ? 120 * Math.sqrt(freeMg) : 0); // mM Na+ equivalents
   const naMol = Math.max(naEff, 1e-6) / 1000;
   const dSsalt = dS + 0.368 * (s.length - 1) * Math.log(naMol);
 

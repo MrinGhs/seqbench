@@ -29,7 +29,11 @@ import { GENETIC_CODES, translate } from './translate.js';
  * @param {boolean} [opts.altStarts=false]   Also accept the table's alternative
  *   initiation codons (e.g. TTG/CTG in table 1, GTG in table 11). Off by
  *   default, matching NCBI ORFfinder's "ATG only" default.
- * @param {boolean} [opts.longestOnly=false] Keep only the 5'-most start per stop.
+ *
+ * Within a frame the scan opens at the first initiation codon after each
+ * terminator, so each stop is reported once, with its 5'-most start. An
+ * unused `longestOnly` option previously documented a choice the code did
+ * not offer; it has been removed rather than left to imply one.
  * @returns {Orf[]}
  */
 export function findOrfs(seq, opts = {}) {
@@ -38,8 +42,7 @@ export function findOrfs(seq, opts = {}) {
     code = 1,
     bothStrands = true,
     requireStart = true,
-    altStarts = false,
-    longestOnly = true
+    altStarts = false
   } = opts;
 
   const fwd = backTranscribe(clean(seq));
@@ -64,7 +67,7 @@ export function findOrfs(seq, opts = {}) {
         }
         if (openStart !== -1 && aa === '*') {
           push(strandSeq, strand, frame, openStart, i + 3, true);
-          openStart = longestOnly ? -1 : -1;
+          openStart = -1;
           continue;
         }
       }

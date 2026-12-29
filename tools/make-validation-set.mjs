@@ -92,7 +92,7 @@ for (const o of TM_OLIGOS.slice(0, 4)) {
 tm += `
 ### Salt and divalent-cation behaviour
 
-These rows test the von Ahsen (2001) conversion, [Na+]eq = [Na+] + 140 x ([Mg2+] - [dNTP]).
+These rows test the von Ahsen (2001) conversion, [Na+]eq = [monovalent] + 120 * sqrt([Mg2+] - [dNTP]).
 
 | Na+ (mM) | Mg2+ (mM) | dNTP (mM) | [Na+]eq (mM) | SeqBench Tm (degC) | External Tm |
 |---|---|---|---|---|---|

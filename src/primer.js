@@ -328,7 +328,11 @@ export function designPrimers(template, opts = {}) {
   const reverseCandidates = screenCandidates((end, len) => {
     const start = end - len;
     if (start < 0) return null;
-    if (start + 1 <= targetEnd - 1 && revWindowStart > 0) return null; // must not overlap the target
+    // The reverse primer must lie wholly 3' of the target: its 5'-most base is
+    // at 1-based position start + 1, so overlapping begins at targetEnd, not at
+    // targetEnd - 1. The off-by-one let a primer cover the target's final base,
+    // which is the base a user who set that coordinate most wants amplified.
+    if (start + 1 <= targetEnd && revWindowStart > 0) return null; // must not overlap the target
     return { oligo: reverseComplement(seq.slice(start, end)), start: start + 1, end };
   }, revEnds, o, '-', revTally);
 

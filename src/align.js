@@ -115,14 +115,24 @@ export function align(a, b, opts = {}) {
       const openX = M[ku] - gapOpen;
       const extX = Ix[ku] - gapExtend;
       if (extX > openX) { Ix[k] = extX; tbIx[k] = 1; } else { Ix[k] = openX; tbIx[k] = 0; }
-      if (freeEndGaps && j === n) Ix[k] = Math.max(Ix[k], M[ku], Ix[ku]);
+      // A terminal gap is free in semi-global mode, so the state may also be
+      // entered at no cost. The traceback pointer has to record that, or the
+      // emitted alignment is not the one the reported score describes: the
+      // score took a free entry the traceback then refuses to take.
+      if (freeEndGaps && j === n) {
+        if (M[ku] > Ix[k]) { Ix[k] = M[ku]; tbIx[k] = 0; }
+        if (Ix[ku] > Ix[k]) { Ix[k] = Ix[ku]; tbIx[k] = 1; }
+      }
 
       // Iy: gap in a, consume s2[j-1]
       const kl = at(i, j - 1);
       const openY = M[kl] - gapOpen;
       const extY = Iy[kl] - gapExtend;
       if (extY > openY) { Iy[k] = extY; tbIy[k] = 1; } else { Iy[k] = openY; tbIy[k] = 0; }
-      if (freeEndGaps && i === m) Iy[k] = Math.max(Iy[k], M[kl], Iy[kl]);
+      if (freeEndGaps && i === m) {
+        if (M[kl] > Iy[k]) { Iy[k] = M[kl]; tbIy[k] = 0; }
+        if (Iy[kl] > Iy[k]) { Iy[k] = Iy[kl]; tbIy[k] = 1; }
+      }
 
       if (mode === 'local' && M[k] > best.score) best = { score: M[k], i, j, state: 0 };
     }
@@ -143,6 +153,11 @@ export function align(a, b, opts = {}) {
   const outB = [];
   while (i > 0 || j > 0) {
     const k = at(i, j);
+    // A local alignment cannot be extended past the start of either sequence,
+    // so the traceback stops there. Without this the loop ran on while one
+    // index was still positive and emitted leading gap columns, giving every
+    // local alignment a spurious "-" column against the longer sequence.
+    if (mode === 'local' && (i === 0 || j === 0)) break;
     if (mode === 'local' && state === 0 && M[k] <= 0) break;
     if (state === 0) {
       if (i === 0) { state = 2; continue; }

@@ -889,7 +889,7 @@ function renderMethods() {
     Oligonucleotide melting temperatures were calculated with the unified nearest-neighbour thermodynamic
     parameters of SantaLucia (1998), with the entropic salt correction of the same work and conversion of
     divalent to monovalent cation equivalents following von Ahsen et al. (2001) ([Na⁺]<sub>eq</sub> =
-    [Na⁺] + 140 × ([Mg²⁺] − [dNTP])).
+    [Na⁺] + 120 × √([Mg²⁺] − [dNTP]), concentrations in mmol/L).
     Open reading frames were identified in all six frames using NCBI genetic code tables, with ATG-only
     initiation unless alternative initiators were enabled.
     Restriction sites were mapped against recognition sequences and cut coordinates from REBASE, matching

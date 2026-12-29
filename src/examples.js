@@ -8,6 +8,8 @@
  * RefSeq, Ensembl or UniProt. Every synthetic entry says so in its header.
  */
 
+import { translate } from './translate.js';
+
 /** Deterministic pseudo-random DNA, so examples are reproducible. */
 function prng(n, seed) {
   let x = seed >>> 0;
@@ -58,11 +60,11 @@ export const EXAMPLES = Object.freeze([
   },
   {
     id: 'plasmid-demo',
-    label: 'Synthetic plasmid, 1.8 kb, circular (restriction mapping, digest, CpG)',
+    label: 'Synthetic plasmid, 1,542 bp, circular (restriction mapping, digest, CpG)',
     type: 'dna',
     topology: 'circular',
     fasta:
-      `>synthetic_plasmid_1p8kb SYNTHETIC — circular; unique EcoRI and HindIII sites, one ORF, one CpG island\n` +
+      `>synthetic_plasmid_1542bp SYNTHETIC — circular; unique EcoRI and HindIII sites, one ORF, one CpG island\n` +
       wrap(syntheticPlasmid())
   },
   {
@@ -105,9 +107,15 @@ export const EXAMPLES = Object.freeze([
     label: 'Translated synthetic ORF, 150 aa (protein properties)',
     type: 'protein',
     topology: 'linear',
+    // The record must be the translation its header claims. It previously held
+    // a 31-residue fragment under a header reading "150aa", so the example
+    // shipped to demonstrate protein properties reported the mass and pI of a
+    // different molecule from the one it named. It is now translated from the
+    // same synthetic ORF the other examples use, which is what makes the two
+    // records comparable.
     fasta:
       `>synthetic_protein_150aa SYNTHETIC — translation of synthetic_orf_150aa\n` +
-      wrap('MAKEGLTVSQIAKEGLTVSQIAKEGLTVSQI'.slice(0, 31))
+      wrap(translate(syntheticOrf(), { toStop: true }))
   },
   {
     id: 'ambiguity-demo',

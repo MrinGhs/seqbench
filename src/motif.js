@@ -17,12 +17,20 @@ export function prositeToRegexSource(pattern) {
     .split('-')
     .map((tok) => {
       let t = tok;
+      // The N- and C-terminal anchors are stripped before anything else and
+      // re-attached afterwards. Translating them last left "<{P}" unconverted,
+      // because the exclusion rule is anchored to the start of the token and
+      // the "<" was still sitting there: an anchored PROSITE pattern compiled
+      // to a regular expression that did not denote it.
+      const anchorStart = t.startsWith('<');
+      if (anchorStart) t = t.slice(1);
+      const anchorEnd = t.endsWith('>');
+      if (anchorEnd) t = t.slice(0, -1);
       t = t.replace(/^x/i, '.');
       t = t.replace(/^\{([^}]+)\}/, '[^$1]');
       t = t.replace(/^\[([^\]]+)\]/, '[$1]');
       t = t.replace(/\((\d+)(?:,(\d+))?\)/, (_, a, b) => (b ? `{${a},${b}}` : `{${a}}`));
-      t = t.replace(/^</, '^').replace(/>$/, '$');
-      return t;
+      return `${anchorStart ? '^' : ''}${t}${anchorEnd ? '$' : ''}`;
     })
     .join('');
 }

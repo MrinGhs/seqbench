@@ -182,15 +182,38 @@ export function effectiveNumberOfCodons(seq, codeId = 1) {
   return ncDetails(seq, codeId).nc;
 }
 
-/** Highly expressed E. coli reference counts (after Sharp & Li 1987, abridged). */
+/**
+ * The published relative adaptiveness index for highly expressed *E. coli*
+ * genes: Sharp PM & Li WH (1987) Nucleic Acids Res 15:1281-1295, Table 1.
+ *
+ * These are w values, each codon's usage relative to the most-used codon of
+ * its synonymous family, so every family contains a codon at 1.0 and
+ * `relativeAdaptiveness` returns them unchanged. Stop codons are absent from
+ * the published index and are excluded from CAI by definition.
+ *
+ * This table previously held an unsourced set of codon *counts* described as
+ * "after Sharp & Li 1987". The weights derived from it did not reproduce the
+ * published index — w(CGC) 0.51 against 0.356, w(GCA) 0.70 against 0.586 —
+ * so CAI values computed with it were not comparable with CAI as it is
+ * reported in the literature or by EMBOSS and Biopython, which both ship this
+ * index. Because CAI is defined only relative to its reference set, a
+ * reference of uncertain provenance makes the statistic unreportable. The
+ * published values are used instead and are pinned in the test suite.
+ */
 export const ECOLI_HIGH_EXPRESSION = Object.freeze({
-  TTT: 73, TTC: 227, TTA: 31, TTG: 32, CTT: 37, CTC: 32, CTA: 6, CTG: 862,
-  ATT: 218, ATC: 419, ATA: 3, ATG: 282, GTT: 390, GTC: 71, GTA: 231, GTG: 158,
-  TCT: 212, TCC: 158, TCA: 23, TCG: 22, CCT: 36, CCC: 7, CCA: 76, CCG: 331,
-  ACT: 227, ACC: 395, ACA: 18, ACG: 44, GCT: 426, GCC: 142, GCA: 300, GCG: 274,
-  TAT: 96, TAC: 288, CAT: 90, CAC: 160, CAA: 65, CAG: 388, AAT: 70, AAC: 436,
-  AAA: 760, AAG: 169, GAT: 464, GAC: 384, GAA: 977, GAG: 185,
-  TGT: 25, TGC: 39, TGG: 93, CGT: 574, CGC: 290, CGA: 8, CGG: 15,
-  AGT: 34, AGC: 141, AGA: 4, AGG: 2, GGT: 648, GGC: 465, GGA: 17, GGG: 36,
-  TAA: 64, TAG: 7, TGA: 29
+  TTT: 0.296, TTC: 1, TTA: 0.02, TTG: 0.02,
+  CTT: 0.042, CTC: 0.037, CTA: 0.007, CTG: 1,
+  ATT: 0.185, ATC: 1, ATA: 0.003, ATG: 1,
+  GTT: 1, GTC: 0.066, GTA: 0.495, GTG: 0.221,
+  TCT: 1, TCC: 0.744, TCA: 0.077, TCG: 0.017,
+  CCT: 0.07, CCC: 0.012, CCA: 0.135, CCG: 1,
+  ACT: 0.965, ACC: 1, ACA: 0.076, ACG: 0.099,
+  GCT: 1, GCC: 0.122, GCA: 0.586, GCG: 0.424,
+  TAT: 0.239, TAC: 1, CAT: 0.291, CAC: 1,
+  CAA: 0.124, CAG: 1, AAT: 0.051, AAC: 1,
+  AAA: 1, AAG: 0.253, GAT: 0.434, GAC: 1,
+  GAA: 1, GAG: 0.259, TGT: 0.5, TGC: 1, TGG: 1,
+  CGT: 1, CGC: 0.356, CGA: 0.004, CGG: 0.004,
+  AGT: 0.085, AGC: 0.41, AGA: 0.004, AGG: 0.002,
+  GGT: 1, GGC: 0.724, GGA: 0.01, GGG: 0.019
 });

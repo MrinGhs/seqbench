@@ -1,20 +1,12 @@
 name: Deploy to GitHub Pages
 
-# DISARMED UNTIL PUBLICATION.
-#
-# This workflow publishes the application to GitHub Pages, which makes it
-# PUBLICLY readable even while the repository itself is private. It must not
-# run before the manuscript is submitted and the repository is made public.
-#
-# It is therefore restricted to manual dispatch. To re-arm automatic
-# deployment on publication, restore the push trigger:
-#
-# on:
-#   push:
-#     branches: [main]
-#   workflow_dispatch:
+# ARMED. The repository is public and the application is published to GitHub
+# Pages on every push to main. Before publication this workflow was restricted
+# to manual dispatch so that Pages could not expose a private repository.
 #
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

@@ -26,7 +26,7 @@ import { findOrfs } from '../src/orf.js';
 import { codonUsage, cai, relativeAdaptiveness, ncDetails, ECOLI_HIGH_EXPRESSION } from '../src/codon.js';
 import { reverseComplement, backTranscribe, molecularWeight, extinctionCoefficient } from '../src/sequence.js';
 import { readFileSync } from 'node:fs';
-import { parseFasta, toFasta } from '../src/fasta.js';
+import { parseFasta, toFasta, guessSequenceType } from '../src/fasta.js';
 import { parseRange } from '../src/ui.js';
 import { EXAMPLES } from '../src/examples.js';
 import { IUPAC_DNA, COMPLEMENT, BASES_TO_IUPAC, iupacToRegexSource, matchesBase, degeneracy } from '../src/iupac.js';
@@ -2328,4 +2328,206 @@ test('oracle: primers can be designed with no target at all', () => {
   const starts = r.pairs.map((p) => p.forward.start);
   assert.ok(Math.max(...starts) - Math.min(...starts) > 200,
     'forward primers are clustered; the search is not covering the template');
+});
+
+/* ================================================================== */
+/* Oracle 24: regressions for the defects found in the pre-submission  */
+/*            review. Each pins the behaviour that was wrong, against  */
+/*            a source independent of the implementation.              */
+/* ================================================================== */
+
+test('ORACLE: the divalent correction is von Ahsen\'s published relation', () => {
+  // von Ahsen, Wittwer & Schutz (2001) Clin Chem 47:1956-1961 fit
+  //   [Na+]eq = [monovalent] + 120 * sqrt([Mg2+] - [dNTP])   (mmol/L)
+  // to 475 duplexes. The relation is sub-linear in [Mg2+]; a linear
+  // substitute agrees only at the single concentration it was fitted at.
+  const p = 'GTCTCGACTTGCATAGCTAG';
+  for (const [na, mg, dntp] of [[50, 1.5, 0.2], [50, 3, 0], [0, 2, 0.8], [200, 1.5, 0.2]]) {
+    const got = tmNearestNeighbour(p, { na, mg, dntp }).naEff;
+    const expected = na + 120 * Math.sqrt(Math.max(0, mg - dntp));
+    assert.ok(Math.abs(got - expected) < 1e-9,
+      `[Na+]eq at ${na}/${mg}/${dntp} was ${got}, published relation gives ${expected}`);
+  }
+  // dNTPs at or above [Mg2+] leave no free divalent cation.
+  assert.equal(tmNearestNeighbour(p, { na: 50, mg: 0.2, dntp: 2 }).naEff, 50);
+  assert.equal(tmNearestNeighbour(p, { na: 50, mg: 1, dntp: 1 }).naEff, 50);
+});
+
+test('ORACLE: Tm agrees with primer3 under PCR conditions, not only at zero Mg2+', () => {
+  // primer3 2.6.1 `oligotm -tp 1 -sc 1`, run at 500 nM oligo, 50 mM Na+,
+  // 1.5 mM Mg2+, 0.2 mM dNTP: the interface defaults, and the conditions a
+  // primer is actually used under. The earlier linear divalent conversion
+  // agreed with primer3 only at Mg2+ = 0, which is the one condition no
+  // polymerase works in, so the published agreement never covered the
+  // regime the tool is used in.
+  const conditions = { primerConc: 500, na: 50, mg: 1.5, dntp: 0.2 };
+  const published = {
+    GTCTCGACTTGCATAGCTAG: 59.326,
+    ATGGTGCATCTGACTCCTGA: 62.469,
+    CGTTGCAACCTGGAATTCGC: 64.555,
+    GCGCGCGCGCGCGCGCGCGC: 87.057
+  };
+  for (const [oligo, expected] of Object.entries(published)) {
+    const got = tmNearestNeighbour(oligo, conditions).tm;
+    assert.ok(Math.abs(got - expected) < 0.01,
+      `${oligo}: SeqBench ${got.toFixed(3)} degC, primer3 ${expected} degC`);
+  }
+});
+
+test('ORACLE: a semi-global score describes the alignment it emits', () => {
+  // The reported score and the emitted columns are two statements about the
+  // same alignment. Rescoring the columns, with terminal gaps free, must
+  // return the reported score; otherwise the traceback is not the path the
+  // score was taken along, and the identity and gap counts drawn from those
+  // columns describe a different alignment from the one that was scored.
+  const rescore = (r) => {
+    const { alignedA: a, alignedB: b } = r;
+    let lo = 0;
+    let hi = a.length;
+    while (lo < hi && (a[lo] === '-' || b[lo] === '-')) lo++;
+    while (hi > lo && (a[hi - 1] === '-' || b[hi - 1] === '-')) hi--;
+    let s = 0;
+    let open = 0;
+    for (let i = lo; i < hi; i++) {
+      if (a[i] === '-' || b[i] === '-') {
+        const which = a[i] === '-' ? 1 : 2;
+        s -= open === which ? 0.5 : 10;
+        open = which;
+      } else {
+        s += EDNAFULL[a[i]][b[i]];
+        open = 0;
+      }
+    }
+    return s;
+  };
+  const rnd = prng(4821);
+  const seq = (n) => randSeq(n, 'ACGT', rnd);
+  for (let t = 0; t < 400; t++) {
+    const core = seq(15 + Math.floor(rnd() * 25));
+    const a = seq(Math.floor(rnd() * 12)) + core + seq(Math.floor(rnd() * 12));
+    const b = seq(Math.floor(rnd() * 12)) + core + seq(Math.floor(rnd() * 12));
+    const r = align(a, b, { freeEndGaps: true, gapOpen: 10, gapExtend: 0.5 });
+    assert.ok(Math.abs(rescore(r) - r.score) < 1e-6,
+      `semi-global score ${r.score} but the emitted columns score ${rescore(r)}\n` +
+      `${r.alignedA}\n${r.alignedB}`);
+  }
+});
+
+test('ORACLE: a local alignment never begins or ends with a gap', () => {
+  // A Smith-Waterman alignment is bounded by aligned residues by definition:
+  // a terminal gap column scores nothing and would simply be dropped. Leading
+  // gap columns also displace the reported start coordinate.
+  const rnd = prng(1947);
+  for (let t = 0; t < 300; t++) {
+    const core = randSeq(12 + Math.floor(rnd() * 20), 'ACGT', rnd);
+    const a = randSeq(Math.floor(rnd() * 15), 'ACGT', rnd) + core + randSeq(Math.floor(rnd() * 10), 'ACGT', rnd);
+    const b = randSeq(Math.floor(rnd() * 15), 'ACGT', rnd) + core + randSeq(Math.floor(rnd() * 10), 'ACGT', rnd);
+    const r = align(a, b, { mode: 'local' });
+    if (r.alignmentLength === 0) continue;
+    for (const [name, s] of [['A', r.alignedA], ['B', r.alignedB]]) {
+      assert.notEqual(s[0], '-', `local alignment of ${name} starts with a gap: ${s}`);
+      assert.notEqual(s[s.length - 1], '-', `local alignment of ${name} ends with a gap: ${s}`);
+    }
+    // The reported span must address the residues actually aligned.
+    assert.equal(a.slice(r.span.aStart - 1, r.span.aEnd), r.alignedA.replace(/-/g, ''));
+    assert.equal(b.slice(r.span.bStart - 1, r.span.bEnd), r.alignedB.replace(/-/g, ''));
+  }
+});
+
+test('ORACLE: no designed primer overlaps the target it is meant to flank', () => {
+  // A target is the region the product must contain. A primer lying inside it
+  // is not a flanking primer, and its 3' end would sit within the sequence the
+  // user asked to amplify.
+  const template = parseFasta(EXAMPLES.find((e) => e.id === 'primer-demo').fasta)[0].seq;
+  let pairs = 0;
+  for (let start = 300; start < 700; start += 23) {
+    const end = start + 150;
+    const res = designPrimers(template, { targetStart: start, targetEnd: end });
+    for (const p of res.pairs) {
+      pairs++;
+      assert.ok(p.forward.end < start,
+        `forward primer ${p.forward.start}-${p.forward.end} runs into target ${start}-${end}`);
+      assert.ok(p.reverse.start > end,
+        `reverse primer ${p.reverse.start}-${p.reverse.end} runs into target ${start}-${end}`);
+    }
+  }
+  assert.ok(pairs > 50, `only ${pairs} pairs examined; the check is not exercising the design`);
+});
+
+test('ORACLE: the CAI reference set is the published Sharp & Li index', () => {
+  // CAI is defined only relative to its reference set, so a value is
+  // meaningless unless the reference is identifiable. These are the relative
+  // adaptiveness values of Sharp & Li (1987), Table 1, as distributed with
+  // Biopython and EMBOSS. Checked here against the defining property rather
+  // than by copying the table: every synonymous family must contain exactly
+  // the published maximum, and the published values for a sample of codons
+  // whose relative ranking is the point of the index.
+  const w = relativeAdaptiveness(ECOLI_HIGH_EXPRESSION, 1);
+  for (const [codon, value] of Object.entries({
+    CTG: 1, CTA: 0.007, TTA: 0.02, CGT: 1, CGC: 0.356, AGG: 0.002,
+    GCT: 1, GCA: 0.586, GCC: 0.122, AAC: 1, AAT: 0.051, GGT: 1, GGA: 0.01
+  })) {
+    assert.ok(Math.abs(w[codon] - value) < 1e-9,
+      `w(${codon}) is ${w[codon]}, the published index gives ${value}`);
+  }
+  // A table of weights is already normalised, so deriving weights from it is
+  // the identity: the reference cannot drift by being passed through the
+  // pipeline twice.
+  for (const [codon, value] of Object.entries(ECOLI_HIGH_EXPRESSION)) {
+    if (GENETIC_CODES['1'].codons[codon] === '*') continue;
+    assert.ok(Math.abs(w[codon] - value) < 1e-12, `${codon} changed on normalisation`);
+  }
+  // Stop codons carry no weight and are excluded from CAI by definition.
+  for (const stop of ['TAA', 'TAG', 'TGA']) {
+    assert.equal(ECOLI_HIGH_EXPRESSION[stop], undefined, `${stop} is in the reference index`);
+  }
+});
+
+test('ORACLE: PROSITE terminal anchors denote what the syntax defines', () => {
+  // "<" anchors to the N-terminus and ">" to the C-terminus. Translating them
+  // after the element rules left the anchor character in front of the element,
+  // so the element rule no longer matched and the pattern compiled to a
+  // regular expression that did not denote it.
+  for (const [pattern, expected] of Object.entries({
+    '<A-x-[ST]': '^A.[ST]',
+    '<{P}-A': '^[^P]A',
+    '<x(3)-G': '^.{3}G',
+    'A-x(2)-G>': 'A.{2}G$',
+    '<M-A-[KR]>': '^MA[KR]$'
+  })) {
+    assert.equal(prositeToRegexSource(pattern), expected, `PROSITE pattern ${pattern}`);
+    assert.doesNotThrow(() => new RegExp(prositeToRegexSource(pattern)));
+  }
+  // An anchored pattern matches only at the terminus it names.
+  const hits = (p, s) => findMotifs(s, p, { syntax: 'prosite', bothStrands: false }).hits.length;
+  assert.equal(hits('<M-A-K', 'MAKGGGMAK'), 1, 'an N-terminal anchor matched elsewhere');
+  assert.equal(hits('<M-A-K', 'GGMAK'), 0, 'an N-terminal anchor matched off the terminus');
+  assert.equal(hits('A-K-G>', 'AKGGGAKG'), 1, 'a C-terminal anchor matched elsewhere');
+});
+
+test('ORACLE: bundled examples are what their headers and labels say they are', () => {
+  // An example is the first thing a new user runs and the last thing anyone
+  // tests. A record whose header states a length or a molecule it does not
+  // have teaches the wrong expectation, silently.
+  for (const ex of EXAMPLES) {
+    for (const rec of parseFasta(ex.fasta)) {
+      const isProtein = ex.type === 'protein';
+      const guessed = guessSequenceType(rec.seq);
+      assert.equal(guessed, isProtein ? 'protein' : 'dna',
+        `example "${ex.id}" is declared ${ex.type} but infers as ${guessed}`);
+      // A length stated in the header must be the length of the record under
+      // it, in the units the header uses: "1542bp" of a nucleotide record is
+      // its own length, while "150aa" of a nucleotide record is the length of
+      // what it encodes, which is the same claim one translation away.
+      const stated = /_(\d+)(aa|bp|nt)\b/.exec(rec.header);
+      if (stated) {
+        const claimed = Number(stated[1]);
+        const measured = stated[2] === 'aa' && !isProtein
+          ? Math.max(0, ...findOrfs(rec.seq, { minAa: 1 }).map((o) => o.aaLength))
+          : rec.seq.length;
+        assert.equal(measured, claimed,
+          `"${rec.header}" states ${claimed} ${stated[2]} but holds ${measured}`);
+      }
+    }
+  }
 });

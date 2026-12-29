@@ -98,9 +98,18 @@ const PROTEIN_ONLY = /[EFILPQZJX*]/i; // residues with no DNA/RNA meaning
 export function guessSequenceType(seq) {
   const s = seq.replace(/[\s\-.*]/g, '').toUpperCase();
   if (s.length === 0) return 'unknown';
-  const nt = (s.match(/[ACGTUN]/g) || []).length;
-  const ntFraction = nt / s.length;
-  if (ntFraction >= 0.85 && !PROTEIN_ONLY.test(s)) {
+  // Counting only ACGTUN as nucleotide made a heavily degenerate but entirely
+  // valid DNA record look like protein, because every remaining IUPAC code
+  // (R, Y, S, W, K, M, B, D, H, V) is also an amino-acid letter and the
+  // nucleotide fraction fell below the threshold. The bundled ambiguity
+  // example was itself classified as protein on load. Ambiguity codes are
+  // therefore counted as nucleotide, but only as a minority: the unambiguous
+  // bases must still carry the sequence, or a protein of A/C/G/T/N/R/S/...
+  // residues would be read as DNA.
+  const core = (s.match(/[ACGTU]/g) || []).length;
+  const ambiguous = (s.match(/[RYSWKMBDHVN]/g) || []).length;
+  const ntFraction = (core + ambiguous) / s.length;
+  if (ntFraction >= 0.95 && core / s.length >= 0.5 && !PROTEIN_ONLY.test(s)) {
     const u = (s.match(/U/g) || []).length;
     const t = (s.match(/T/g) || []).length;
     return u > t ? 'rna' : 'dna';

@@ -21,31 +21,38 @@ reference weights and supply the identical table to both tools.
 
 Nc has no such dependency and should agree closely.
 
-| Metric | SeqBench | External | Notes |
-|---|---|---|---|
-| Codons analysed | 154 | | excludes ambiguous codons |
-| CAI (bundled E. coli ref) | **1.0000** | | reference-set dependent |
-| Nc | **20.00** | | flagged reliable |
-| GC3s | 39.61 % | | |
+| Record in `04-codon.fasta` | Codons | CAI (bundled *E. coli* ref) | N~c~ | N~c~ flag | GC3s |
+|---|---:|---:|---:|---|---:|
+| `uniform_synonymous_usage` | 300 | **0.2137** | **60.882** | reliable | 51.33 % |
+| `mild_bias` | 300 | **0.2143** | **42.511** | reliable | 49.00 % |
+| `strong_bias` | 300 | **0.2434** | **25.789** | reliable | 49.67 % |
+| `near_single_codon` | 300 | **0.2150** | **20.266** | reliable | 46.33 % |
 
-### Most-used codons (for spot-checking the count and RSCU columns)
+Codon counts exclude ambiguous and frame-breaking codons. CAI is reference-set
+dependent and is reported here only so that the four records can be ranked against
+each other; it is not compared with an external tool, for the reason given below.
+
+**These four records are the whole of the shipped fixture.** An earlier version of
+this file summarised a single 154-codon all-optimal-codon sequence (CAI 1.0000,
+N_c 20.00) that was retired when the fixture was replaced — see *Fixture provenance*
+below — but the summary table was not updated with it, so it described a sequence the
+protocol no longer ships. A reviewer running the protocol on Additional file 2 would
+have found no such record. The table above is generated from the shipped file.
+
+### Most-used codons of `mild_bias` (for spot-checking the count and RSCU columns)
 
 | Codon | AA | Count | Per 1000 | Fraction of AA | RSCU |
 |---|---|---|---|---|---|
-| GGT | G | 16 | 103.9 | 1.000 | 4.000 |
-| GCT | A | 15 | 97.4 | 1.000 | 4.000 |
-| GAA | E | 15 | 97.4 | 1.000 | 2.000 |
-| AAA | K | 15 | 97.4 | 1.000 | 2.000 |
-| CTG | L | 15 | 97.4 | 1.000 | 6.000 |
-| CAG | Q | 15 | 97.4 | 1.000 | 2.000 |
-| TCT | S | 15 | 97.4 | 1.000 | 6.000 |
-| ACC | T | 15 | 97.4 | 1.000 | 4.000 |
-| GTT | V | 15 | 97.4 | 1.000 | 4.000 |
-| ATC | I | 14 | 90.9 | 1.000 | 3.000 |
-| TAA | * | 2 | 13.0 | 1.000 | 3.000 |
-| ATG | M | 1 | 6.5 | 1.000 | 1.000 |
-| CCG | P | 1 | 6.5 | 1.000 | 4.000 |
-
+| `ATG` | M | 19 | 63.3 | 1.000 | 1.000 |
+| `TGG` | W | 17 | 56.7 | 1.000 | 1.000 |
+| `AAC` | N | 13 | 43.3 | 0.765 | 1.529 |
+| `TAC` | Y | 13 | 43.3 | 0.565 | 1.130 |
+| `GAA` | E | 12 | 40.0 | 0.667 | 1.333 |
+| `CAA` | Q | 12 | 40.0 | 0.800 | 1.600 |
+| `GGA` | G | 11 | 36.7 | 0.733 | 2.933 |
+| `AGA` | R | 11 | 36.7 | 0.786 | 4.714 |
+| `TGC` | C | 10 | 33.3 | 0.625 | 1.250 |
+| `TTC` | F | 10 | 33.3 | 0.714 | 1.429 |
 
 ## Result
 

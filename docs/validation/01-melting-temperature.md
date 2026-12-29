@@ -58,12 +58,39 @@ Published dH / dS can be compared directly where the tool exposes them.
 
 ### Salt and divalent-cation behaviour
 
-These rows test the von Ahsen (2001) conversion, [Na+]eq = [Na+] + 140 x ([Mg2+] - [dNTP]).
+These rows test the von Ahsen (2001) conversion,
+
+    [Na+]eq = [monovalent] + 120 * sqrt([Mg2+] - [dNTP])      (concentrations in mmol/L)
+
+**RUN 2026-12-29, primer3 2.6.1 `calc_tm` (SantaLucia parameters and salt
+correction, 500 nM oligo). Result: PASS after a fix.**
+
+This check found a second real defect, and the first run of it could not have.
+SeqBench used a linear conversion, [Na+]eq = [Na+] + 140 x ([Mg2+] - [dNTP]). The
+published relation is sub-linear. The earlier comparison in this file was run at
+[Mg2+] = 0 by design, to isolate the nearest-neighbour parameters and the
+monovalent correction from the divalent conversion - and so could not see the
+divalent conversion at all, at any oligo. Repeating it in PCR buffer exposed a
+systematic offset of about +1 degC, in the direction that makes a primer look more
+stable than it is:
+
+| Oligo (5'->3') | SeqBench, linear 140x | SeqBench, published 120*sqrt | primer3 | Delta after fix |
+|---|---|---|---|---|
+| `GTCTCGACTTGCATAGCTAG` | 60.40 | **59.33** | 59.326 | 0.00 |
+| `ATGGTGCATCTGACTCCTGA` | 63.60 | **62.47** | 62.469 | 0.00 |
+| `CGTTGCAACCTGGAATTCGC` | 65.62 | **64.55** | 64.555 | 0.00 |
+| `GCGCGCGCGCGCGCGCGCGC` | 88.07 | **87.06** | 87.057 | 0.00 |
+
+Conditions: 500 nM oligo, 50 mM Na+, 1.5 mM Mg2+, 0.2 mM dNTP - the interface
+defaults. Agreement is now exact at both [Mg2+] = 0 and in PCR buffer, and the
+relation itself is pinned at four buffer compositions in `test/oracles.test.js`,
+including the case where dNTPs chelate all the magnesium and the divalent term
+must vanish rather than go negative.
 
 | Na+ (mM) | Mg2+ (mM) | dNTP (mM) | [Na+]eq (mM) | SeqBench Tm (degC) | External Tm |
 |---|---|---|---|---|---|
-| 50 | 0 | 0 | 50 | **52.96** | |
-| 50 | 1.5 | 0 | 260 | **60.96** | |
-| 50 | 1.5 | 0.2 | 232 | **60.40** | |
-| 50 | 3 | 0.2 | 442 | **63.62** | |
-| 200 | 0 | 0 | 200 | **59.66** | |
+| 50 | 0 | 0 | 50.0 | **52.96** | |
+| 50 | 1.5 | 0 | 197.0 | **59.59** | |
+| 50 | 1.5 | 0.2 | 186.8 | **59.33** | 59.326 |
+| 50 | 3 | 0.2 | 250.8 | **60.78** | |
+| 200 | 0 | 0 | 200.0 | **59.66** | |

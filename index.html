@@ -15,6 +15,7 @@
       <h1>SeqBench</h1>
       <span class="ver" id="versionLabel">v1.0.0</span>
       <span class="tagline">molecular biology sequence workbench — all analysis runs in your browser</span>
+      <span class="ver">· <a href="https://opensource.org/licenses/MIT" rel="license noopener" target="_blank" style="color:inherit">MIT licence</a>, free for any use including commercial · no login, no cookies, no data transmitted</span>
     </div>
     <div class="head-spacer"></div>
     <button id="themeToggle" class="ghost small" title="Switch between light and dark">◐ Theme</button>
@@ -95,6 +96,7 @@
       <button role="tab" data-panel="align" aria-selected="false">Alignment</button>
       <button role="tab" data-panel="motif" aria-selected="false">Motifs</button>
       <button role="tab" data-panel="codon" aria-selected="false">Codon usage</button>
+      <button role="tab" data-panel="help" aria-selected="false">Help</button>
       <button role="tab" data-panel="methods" aria-selected="false">Methods &amp; citation</button>
     </nav>
 
@@ -378,6 +380,135 @@
         <h2>Codon table</h2>
         <div class="btn-row"><button id="btnCodonCsv" class="small">Download CSV</button></div>
         <div id="codonTable"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================== HELP -->
+    <section class="panel" id="panel-help" role="tabpanel">
+      <div class="card">
+        <h2>Getting started</h2>
+        <p class="sub">Every analysis runs in this browser tab. Nothing is uploaded, and no account is needed.</p>
+        <ol style="margin:0 0 4px 18px;padding:0">
+          <li>Pick an entry from <b>Example datasets</b> in the sidebar, or paste your own FASTA, multi-FASTA or bare sequence and press <b>Analyse</b>.</li>
+          <li>Choose the <b>Active record</b>, its type and topology, and the genetic code. Type is detected automatically and can be overridden.</li>
+          <li>Set <b>Reaction conditions</b> if you care about melting temperatures: every T<sub>m</sub> on every tab uses the values entered there.</li>
+          <li>Work through the tabs above. <b>Export report</b> in the header writes everything currently on screen to one self-contained HTML file.</li>
+        </ol>
+        <p class="cite">Each bundled example is chosen to exercise one tab and says so in its label; the synthetic plasmid is the record used throughout the documentation.</p>
+      </div>
+
+      <div class="card">
+        <h2>How to read the results</h2>
+        <p class="sub">What each panel returns, and the conventions it follows.</p>
+
+        <h3>Overview</h3>
+        <p>Counts, GC content and physical properties for the active record. GC % excludes IUPAC
+        ambiguity codes from the denominator, following the EMBOSS <code>geecee</code> convention, so
+        it is the GC fraction of the unambiguous bases rather than of the whole string. GC1/GC2/GC3
+        are GC content at the three codon positions and are meaningful only for a coding sequence in
+        frame; GC3 is the usual proxy for codon-usage bias. Molecular weight is reported for the
+        5′-OH form delivered by standard phosphoramidite synthesis, which is the figure
+        oligonucleotide suppliers quote; the 5′-phosphate form is 79.98 g/mol heavier. The
+        nearest-neighbour T<sub>m</sub> is <b>withheld above 50 nt</b> and shown as "not applicable":
+        the parameter set is derived for oligonucleotide duplexes and extrapolating it to a long
+        sequence produces a precise-looking number with no physical meaning. In the GC plot, the
+        upper panel is GC % and the lower is GC skew (G−C)/(G+C); skew sign changes often mark an
+        origin or terminus in bacterial genomes. Hover any point for its window.</p>
+
+        <h3>ORFs</h3>
+        <p>Six-frame search. Coordinates are <b>1-based, inclusive, and always given on the forward
+        strand</b>, for both strands, so a reverse-strand ORF can be compared with a forward-strand
+        feature without converting anything. Frame numbers are relative to each strand's own 5′ end.
+        Initiation defaults to <b>ATG only</b>, matching NCBI ORFfinder; enabling alternative
+        initiators (TTG/CTG in table 1, GTG in table 11) will report leucine-rich regions as long
+        ORFs, which is correct by the table and usually not what you want. An ORF flagged
+        <span class="badge warn">runs off end</span> has no terminator within the sequence — common
+        and often the feature of interest in a partial record. On the map, ticks are stop codons,
+        dots are start codons and bars are ORFs; bar colour distinguishes strand and is repeated in
+        the legend.</p>
+
+        <h3>Translation</h3>
+        <p>All six frames, with terminators as <span class="mono">*</span>. A degenerate codon is
+        resolved where every expansion agrees (GGN → Gly) and to <span class="mono">X</span> where
+        they do not (ATN). Protein properties are computed for the frame selected, or for a protein
+        record given directly: mass from average isotopic residue masses plus one water, theoretical
+        pI by bisection on net charge, and GRAVY on the Kyte–Doolittle scale — positive GRAVY
+        indicates overall hydrophobicity. These are bulk properties; no structural or homology
+        inference is made.</p>
+
+        <h3>Restriction</h3>
+        <p>A 75-enzyme panel audited against REBASE. <b>Position</b> is the first base of the
+        recognition site on the forward strand; <b>cuts top strand after</b> counts bases before the
+        cut, so a cut reported after 5 lies between bases 5 and 6. Non-palindromic sites are searched
+        on both strands, which matters for the type IIS enzymes (BbsI, BsaI, BsmBI) used in Golden
+        Gate assembly, where the cut falls outside the recognition site. Set <b>Topology</b> to
+        circular for a plasmid: origin-spanning sites are then found and their coordinates brought
+        back onto the molecule. In the virtual digest, fragment lengths are what you would compare
+        against a gel; on the simulated gel, migration is logarithmic and band opacity is
+        proportional to mass, which is what ethidium staining reports — a faint band is a small
+        fragment, not a rare one, and a dark band may be two fragments co-migrating. Hover a band to
+        see whether it is one fragment or several.</p>
+
+        <h3>Primers</h3>
+        <p>Leave the target fields blank to search the whole sequence, which is the default and the
+        right starting point if you do not already know which region you want; give a target only if
+        the product must span a particular region. <b>The product must contain the whole target</b>,
+        so the maximum product size has to exceed the target length or no pair can exist. Pairs are
+        ranked by a combined penalty over T<sub>m</sub> deviation, GC content, 3′ stability, hairpin
+        potential and cross-dimer formation; the <b>Notes</b> column names the specific rules a pair
+        violates rather than hiding them in a score, so you can judge whether a flagged pair is
+        acceptable for your application. Dimer and hairpin screening uses complementarity-counting
+        heuristics, not a thermodynamic secondary-structure model — confirm demanding or multiplex
+        designs with Primer3. If no pair is returned, the message names the constraint that actually
+        rejected the most candidates; that is measured, not guessed, so act on the constraint it
+        names.</p>
+
+        <h3>Alignment</h3>
+        <p>Needleman–Wunsch (global), Smith–Waterman (local) and semi-global with affine gaps.
+        Use EDNAFULL for nucleotides and BLOSUM62 for proteins; changing the matrix resets the gap
+        penalties to that matrix's conventional values. In the alignment block,
+        <span class="mono">|</span> marks identity, <span class="mono">:</span> a positive-scoring
+        substitution and a space neither. <b>Identity, similarity and gap percentages are over the
+        alignment length</b>, so a global alignment of sequences of very different lengths will
+        report a low identity that reflects the length difference rather than divergence; use local
+        or free end gaps for that case. Free end gaps is the right choice when one sequence is
+        expected to be a fragment of, or to overlap, the other.</p>
+
+        <h3>Motifs</h3>
+        <p>Three syntaxes. <b>IUPAC</b> expands an ambiguity consensus and reports its degeneracy,
+        the number of distinct sequences it matches — a high degeneracy means hits are expected by
+        chance, so judge a hit count against it. <b>PROSITE</b> uses the standard pattern syntax,
+        including <span class="mono">&lt;</span> and <span class="mono">&gt;</span> for the N- and
+        C-terminus. <b>Regular expression</b> passes your pattern through unchanged. Nucleotide
+        searches cover both strands by default, with reverse-strand hits reported in forward-strand
+        coordinates. Hits are also highlighted in the sequence view on the Overview tab. CpG islands
+        follow Gardiner-Garden &amp; Frommer; all three thresholds are exposed because the published
+        criteria are frequently modified in practice, and the statistics shown are recomputed over
+        each merged island rather than carried over from the windows that formed it.</p>
+
+        <h3>Codon usage</h3>
+        <p>Choose the coding sequence explicitly: frame 1 of the whole record is meaningful only if
+        the record is itself a CDS, so pick a detected ORF where you can. <b>RSCU</b> is 1.0 under no
+        preference; above 1 the codon is used more than expected within its synonymous family, below
+        1 less. <b>CAI</b> is defined relative to a reference set and values are comparable only
+        between sequences scored against the same reference — the bundled reference is the published
+        Sharp &amp; Li (1987) index for highly expressed <i>E.&nbsp;coli</i> genes, and the panel
+        names which reference produced the number. <b>N<sub>c</sub></b> runs from 20 (one codon per
+        amino acid) to 61 (no bias); it is flagged unreliable below 100 codons in degenerate families
+        or when a degeneracy class had to be imputed, and that flag should be respected rather than
+        the number quoted.</p>
+      </div>
+
+      <div class="card">
+        <h2>Privacy, licence and support</h2>
+        <p>SeqBench issues no network request after the page loads. There is no account, no login and
+        no cookie; sequence data never leave this machine, which can be confirmed by watching the
+        network panel of your browser's developer tools while an analysis runs. The application is
+        released under the <b>MIT licence</b> and is free to use, modify and redistribute, including
+        for commercial purposes.</p>
+        <p class="cite">Questions, bug reports and feature requests: see the repository linked from the
+        Methods &amp; citation tab. When reporting a problem, the exported report is the most useful
+        thing to attach, since it carries the input, every parameter in force and the output.</p>
       </div>
     </section>
 
