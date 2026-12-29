@@ -917,14 +917,14 @@ function renderMethods() {
     <p>If SeqEnclave contributed to work you are publishing, please cite the software and the primary
     method references for the specific analyses you used:</p>
     <pre class="mono-block">SeqEnclave v${VERSION}: a dependency-free client-side workbench for
-molecular biology sequence analysis. Available at &lt;repository URL&gt;.</pre>
+molecular biology sequence analysis. Available at https://mringhs.github.io/seqenclave/ (source: https://github.com/MrinGhs/seqenclave).</pre>
     <details class="methods"><summary>BibTeX</summary>
     <pre class="mono-block">@software{seqenclave,
   title   = {SeqEnclave: a dependency-free client-side workbench for
              molecular biology sequence analysis},
   version = {${VERSION}},
   year    = {${new Date().getFullYear()}},
-  url     = {&lt;repository URL&gt;}
+  url     = {https://mringhs.github.io/seqenclave/}
 }</pre></details>`);
 
   setHTML('#referenceList', REFERENCES.map((r) => `<li>${r}</li>`).join(''));
