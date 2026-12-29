@@ -11,6 +11,7 @@ abstract: >-
   No sequence data are transmitted at any stage.
 type: software
 version: 1.0.0
+date-released: 2026-12-29
 license: MIT
 repository-code: "https://github.com/MrinGhs/seqbench"
 url: "https://mringhs.github.io/seqbench/"
@@ -24,8 +25,15 @@ keywords:
   - sequence alignment
   - codon usage
   - client-side
-# TODO before publication: add affiliation, and an ORCID if there is one.
-# Omit a field rather than inventing a value.
 authors:
   - given-names: Mrinmoy
     family-names: Ghosh
+    affiliation: "Department of Animal Biotechnology, Faculty of Biotechnology, College of Applied Life Sciences, Jeju National University, Jeju, Republic of Korea"
+    orcid: "https://orcid.org/0000-0001-6817-622X"
+# Added after the first Zenodo release. Use the CONCEPT DOI here -- the one
+# Zenodo labels "all versions" -- so this line does not go stale at every
+# release. Cite the per-version DOI in the manuscript instead.
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.TO-SUPPLY"
+    description: "Concept DOI: resolves to the latest archived version"
