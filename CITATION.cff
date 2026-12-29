@@ -35,5 +35,5 @@ authors:
 # release. Cite the per-version DOI in the manuscript instead.
 identifiers:
   - type: doi
-    value: "10.5281/zenodo.TO-SUPPLY"
+    value: "10.5281/zenodo.25745276"
     description: "Concept DOI: resolves to the latest archived version"

@@ -1,5 +1,7 @@
 # SeqEnclave
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25745276.svg)](https://doi.org/10.5281/zenodo.25745276)
+
 A sequence-analysis workbench for molecular biology that runs entirely in the
 browser. No installation, no server, no runtime dependencies, and no network
 request after the page loads — sequence data never leave the machine.
@@ -73,3 +75,16 @@ so need network access; nothing else does.
 ## Licence
 
 MIT. See `LICENSE`.
+
+## Citation
+
+If SeqEnclave contributed to work you are publishing, please cite the software
+together with the primary method references for the analyses you used, listed
+in the Methods & citation tab of the application:
+
+> Ghosh, M. (2026). SeqEnclave: a dependency-free client-side workbench for
+> molecular biology sequence analysis. Zenodo.
+> https://doi.org/10.5281/zenodo.25745276
+
+The DOI above is the concept DOI and always resolves to the latest version.
+To cite this specific release, use https://doi.org/10.5281/zenodo.25749886
