@@ -36,7 +36,7 @@ each other; it is not compared with an external tool, for the reason given below
 this file summarised a single 154-codon all-optimal-codon sequence (CAI 1.0000,
 N_c 20.00) that was retired when the fixture was replaced — see *Fixture provenance*
 below — but the summary table was not updated with it, so it described a sequence the
-protocol no longer ships. A reviewer running the protocol on Additional file 2 would
+protocol no longer ships. Anyone running the protocol on the shipped fixture would
 have found no such record. The table above is generated from the shipped file.
 
 ### Most-used codons of `mild_bias` (for spot-checking the count and RSCU columns)

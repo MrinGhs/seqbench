@@ -2132,9 +2132,9 @@ test('ORACLE: the salt correction tracks primer3 across the usable range', () =>
 /*  Oracle 16: the shipped codon fixture reproduces the published     */
 /*  agreement with EMBOSS chips.                                      */
 /*                                                                    */
-/*  The manuscript's Table 5 reports agreement with `chips` over four */
-/*  sequences spanning the range of N_c. That claim is only checkable */
-/*  if the fixture a reviewer downloads is the one it was measured    */
+/*  Agreement with `chips` is reported over four sequences spanning   */
+/*  the range of N_c. That claim is only checkable if the fixture     */
+/*  shipped here is the one it was measured                           */
 /*  on: an earlier version of this package shipped a single sequence  */
 /*  sitting exactly at the statistic's floor of 20, which agrees with */
 /*  any correct implementation and so demonstrates nothing. These are */
@@ -2331,7 +2331,7 @@ test('oracle: primers can be designed with no target at all', () => {
 });
 
 /* ================================================================== */
-/* Oracle 24: regressions for the defects found in the pre-submission  */
+/* Oracle 24: regressions for the defects found in a pre-release      */
 /*            review. Each pins the behaviour that was wrong, against  */
 /*            a source independent of the implementation.              */
 /* ================================================================== */

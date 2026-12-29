@@ -341,8 +341,8 @@ pre.seqview .startcodon { color: var(--success-text); font-weight: 600; }
 .legend .swatch { width: 11px; height: 11px; border-radius: 3px; border: 1px solid var(--border); }
 
 svg.chart { display: block; width: 100%; height: auto; overflow: visible; }
-/* 12px, not 10: at the journal's 170 mm column an 860-unit chart prints
-   10px type at about 5.6 pt, below what a production desk accepts. */
+/* 12px, not 10: in a 170 mm print column an 860-unit chart renders 10px
+   type at about 5.6 pt, below what is legible in print. */
 svg.chart text { font-family: var(--sans); fill: var(--text-secondary); font-size: 12px; }
 svg.chart .gridline { stroke: var(--grid); stroke-width: 1; }
 svg.chart .axisline { stroke: var(--axis); stroke-width: 1; }

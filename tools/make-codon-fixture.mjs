@@ -4,9 +4,9 @@
  *
  * The fixture previously held one sequence whose N_c was exactly 20.000 - the
  * minimum the statistic can take. Agreeing with another tool at the floor of a
- * scale demonstrates very little, and the manuscript's claim was about four
+ * scale demonstrates very little, and the claim being checked is about four
  * sequences spanning the range. This generates those four deterministically,
- * so the fixture a reviewer downloads is the fixture the claim was measured on.
+ * so the fixture shipped here is the one the comparison was measured on.
  *
  * Bias is graded from uniform synonymous usage (N_c -> 61) to a single codon
  * per amino acid (N_c -> 20).

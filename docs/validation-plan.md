@@ -20,8 +20,8 @@ recurrence with no shared code. These run in CI on every push. They are describe
 in "Tier 1" below and are already complete.
 
 **Tier 2 — agreement with established tools (manual).**
-Tier 1 cannot establish *agreement with the tools a reviewer already trusts*, which
-is the first thing a reviewer of a software paper will ask about. That requires
+Tier 1 cannot establish *agreement with the tools users already trust*, which is the
+first question asked of any reimplementation. That requires
 EMBOSS, NEBcutter, ORFfinder, IDT OligoAnalyzer and CodonW, and must be run by hand
 on a machine with network access and those tools installed.
 
@@ -163,7 +163,7 @@ Composition statistics and motif search are omitted: they are
 arithmetically shallow, already pinned by unit tests, and have no single authoritative
 implementation to compare against. Protein pI and GRAVY are omitted for the same
 reason, with the caveat that pI values differ systematically between tools according to
-the pKa set used — if a reviewer raises this, the answer is that SeqBench uses
+the pKa set used — if this is questioned, the answer is that SeqBench uses
 Lehninger values and the figure should be compared only against tools using the same
 set.
 
@@ -193,10 +193,9 @@ are given the identical reference codon table.
 
 ## Recording the outcome
 
-Fill the empty columns in each file, commit them, and summarise in the manuscript's
-Implementation section under *Validation*. Report disagreements as well as agreements:
-a stated and explained discrepancy is far stronger in review than silence, and a
-reviewer who finds an unmentioned one will doubt the rest.
+Fill the empty columns in each file and commit them. Report disagreements as well
+as agreements: a stated and explained discrepancy is far stronger than silence, and
+an unmentioned one, once found, casts doubt on everything else.
 
 Where a check reveals a genuine defect, fix it, add a regression test to
 `test/core.test.js` that would have caught it, and note it in Results alongside the

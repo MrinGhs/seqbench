@@ -2,13 +2,14 @@
  * Performance benchmark for the SeqBench analysis modules.
  *
  *   node tools/bench.mjs              print the table
- *   node tools/bench.mjs --write      also substitute {{TOKENS}} in docs/manuscript.md
+ *   node tools/bench.mjs --write      substitute {{TOKENS}} into a local docs/
+ *                                     authoring copy, if one is present
  *
  * Runs in Node on the same V8 engine the browser uses, so figures are
  * representative of in-page performance; re-measure on the machine you intend
- * to report before submitting.
+ * to report before quoting any figure.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import os from 'node:os';
@@ -77,6 +78,10 @@ console.log('');
 
 if (process.argv.includes('--write')) {
   const path = join(here, '..', 'docs', 'manuscript.md');
+  if (!existsSync(path)) {
+    console.error(`No authoring copy at ${path}; nothing to substitute into.`);
+    process.exit(0);
+  }
   let md = readFileSync(path, 'utf8');
   for (const [k, v] of Object.entries(results)) md = md.replaceAll(`{{${k}}}`, String(v));
   md = md.replaceAll('{{ALN_DIMS}}', `${pair[0].seq.length} × ${pair[1].seq.length}`);

@@ -627,8 +627,8 @@ test('effective number of codons falls with increasing bias', () => {
 /* ------------------------------------------------------------------ */
 /*  The README states how many tests there are. That number drifts     */
 /*  every time a test is added, and a reader who runs the suite sees   */
-/*  the discrepancy immediately. The manuscript has a checker for      */
-/*  this; the repository had nothing, and the figure was stale within  */
+/*  the discrepancy immediately. Nothing checked this, and the figure  */
+/*  went stale within                                                  */
 /*  a day of being written.                                            */
 /* ------------------------------------------------------------------ */
 
